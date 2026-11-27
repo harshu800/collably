@@ -108,9 +108,11 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="min-h-screen bg-[#fcfbff] md:flex">
       <DashboardNav role={me.role} />
-      <section className="flex-1 bg-white p-6">{children}</section>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
+        <div className="mx-auto w-full max-w-6xl">{children}</div>
+      </main>
     </div>
   );
 }

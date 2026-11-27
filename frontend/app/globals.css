@@ -4,6 +4,11 @@
 
 :root {
   color-scheme: light;
+  --color-ink: #24143f;
+  --color-lavender: #f5f0ff;
+  --color-lavender-deep: #ede4ff;
+  --color-mint: #d9f5e8;
+  --color-peach: #ffe1d6;
 }
 
 html,
@@ -11,8 +16,33 @@ body {
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #fcfbff;
+  color: var(--color-ink);
+}
+
+::selection {
+  background: #ddd2ff;
+  color: #271653;
+}
+
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid rgb(109 40 217);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

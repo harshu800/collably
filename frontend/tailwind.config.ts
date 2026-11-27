@@ -10,11 +10,14 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          50: "#f5f3ff",
-          100: "#ede9fe",
-          500: "#6d28d9",
-          600: "#5b21b6",
-          700: "#4c1d95",
+          50: "#F5F0FF",
+          100: "#EDE4FF",
+          500: "#6425C5",
+          600: "#6425C5",
+          700: "#40158A",
+        },
+        peach: {
+          100: "#fff1e8",
         },
       },
       fontFamily: {

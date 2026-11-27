@@ -19,9 +19,9 @@ export default function RootLayout({
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       appearance={{
         variables: {
-          colorPrimary: "#7FB069",
-          colorBackground: "#F6F1E6",
-          colorText: "#1F2A24",
+          colorPrimary: "#6d28d9",
+          colorBackground: "#fcfbff",
+          colorText: "#201b2b",
         },
       }}
     >

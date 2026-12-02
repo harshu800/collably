@@ -37,7 +37,7 @@ describe("profile pages", () => {
     });
   });
 
-  it("shows editable creator details instead of raw JSON", () => {
+  it("shows a creator media kit and opens the editor on request", () => {
     useMyProfileMock.mockReturnValue({
       data: {
         role: "creator",
@@ -73,9 +73,10 @@ describe("profile pages", () => {
 
     const { container } = render(<CreatorProfilePage />);
 
-    expect(
-      screen.getByRole("heading", { name: "Your creator profile" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your profile, your story" })).toBeInTheDocument();
+    expect(screen.getByText("Beauty creator")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+    expect(screen.getByRole("heading", { name: "Edit your profile" })).toBeInTheDocument();
     expect(screen.getByLabelText("Full name")).toHaveValue("Mira Sharma");
     expect(screen.getByLabelText("City")).toHaveValue("Mumbai");
     expect(screen.getByLabelText("State")).toHaveValue("Maharashtra");
@@ -128,6 +129,7 @@ describe("profile pages", () => {
     });
 
     const { container } = render(<CreatorProfilePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
     fireEvent.change(screen.getByLabelText("Choose profile picture"), {
       target: {
         files: [new File(["avatar"], "avatar.jpg", { type: "image/jpeg" })],
@@ -212,6 +214,7 @@ describe("profile pages", () => {
     });
 
     const { container } = render(<CreatorProfilePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
     fireEvent.submit(container.querySelector("form")!);
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
@@ -236,7 +239,7 @@ describe("profile pages", () => {
     ]);
   });
 
-  it("shows editable brand details instead of raw JSON", () => {
+  it("shows a brand profile and opens the editor on request", () => {
     useMyProfileMock.mockReturnValue({
       data: {
         role: "brand",
@@ -273,6 +276,9 @@ describe("profile pages", () => {
 
     const { container } = render(<BrandProfilePage />);
 
+    expect(screen.getByRole("heading", { name: "Brand profile" })).toBeInTheDocument();
+    expect(screen.getByText("Good Goods")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
     expect(screen.getByLabelText("Company name")).toHaveValue("Good Goods");
     expect(screen.getByLabelText("Contact name")).toHaveValue("Asha Rao");
     expect(screen.getByLabelText("Contact email")).toHaveValue("asha@example.com");
@@ -313,6 +319,7 @@ describe("profile pages", () => {
     });
 
     const { container } = render(<BrandProfilePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
     fireEvent.change(screen.getByLabelText("Choose company logo"), {
       target: {
         files: [new File(["logo"], "logo.png", { type: "image/png" })],
@@ -369,6 +376,7 @@ describe("profile pages", () => {
     });
 
     const { container } = render(<BrandProfilePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
     fireEvent.submit(container.querySelector("form")!);
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());

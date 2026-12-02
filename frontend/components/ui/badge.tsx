@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils";
 type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const toneClasses: Record<Tone, string> = {
-  neutral: "bg-slate-100 text-slate-700",
-  success: "bg-emerald-100 text-emerald-800",
-  warning: "bg-amber-100 text-amber-800",
-  danger: "bg-red-100 text-red-800",
-  info: "bg-brand-100 text-brand-700",
+  neutral: "bg-cream-deep text-ink-soft",
+  success: "bg-sage-wash text-sage",
+  warning: "bg-[#FFF2D8] text-[#76500A]",
+  danger: "bg-[#FCE5E7] text-[#8F2935]",
+  info: "bg-rose-wash text-rose-deep",
 };
 
 export function Badge({
@@ -19,7 +19,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
         toneClasses[tone],
         className,
       )}

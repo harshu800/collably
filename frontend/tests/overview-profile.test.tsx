@@ -9,6 +9,7 @@ const {
   useMyApplicationsMock,
   useMyPayoutMethodMock,
   useMyProfileMock,
+  useCampaignApplicationsForCampaignsMock,
 } =
   vi.hoisted(() => ({
     useCampaignsMock: vi.fn(),
@@ -16,6 +17,7 @@ const {
     useMyApplicationsMock: vi.fn(),
     useMyPayoutMethodMock: vi.fn(),
     useMyProfileMock: vi.fn(),
+    useCampaignApplicationsForCampaignsMock: vi.fn(),
   }));
 
 vi.mock("@/lib/api/queries", () => ({
@@ -24,6 +26,11 @@ vi.mock("@/lib/api/queries", () => ({
   useMyApplications: useMyApplicationsMock,
   useMyPayoutMethod: useMyPayoutMethodMock,
   useMyProfile: useMyProfileMock,
+  useCampaignApplicationsForCampaigns: useCampaignApplicationsForCampaignsMock,
+  usePublicBrand: vi.fn(() => ({ data: null, isLoading: false, isError: false })),
+  useCreator: vi.fn(() => ({ data: null, isLoading: false, isError: false })),
+  useAcceptApplication: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useRejectApplication: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
 }));
 
 describe("overview profile previews", () => {
@@ -47,10 +54,11 @@ describe("overview profile previews", () => {
       refetch: vi.fn(),
     });
     useMyPayoutMethodMock.mockReturnValue({ data: null });
+    useCampaignApplicationsForCampaignsMock.mockReturnValue([]);
     useMyProfileMock.mockReset();
   });
 
-  it("shows a creator's saved profile details and public profile link", () => {
+  it("welcomes creators with their saved profile name and profile actions", () => {
     useMyProfileMock.mockReturnValue({
       data: {
         creator: {
@@ -76,18 +84,16 @@ describe("overview profile previews", () => {
 
     render(<CreatorOverviewPage />);
 
-    expect(screen.getByText("Your creator profile")).toBeInTheDocument();
-    expect(screen.getByText("Mira Sharma")).toBeInTheDocument();
-    expect(screen.getByText("Beauty creator")).toBeInTheDocument();
-    expect(screen.getByText("Mumbai, Maharashtra")).toBeInTheDocument();
-    expect(screen.getByText("Short-form video")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View public profile" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: /Hey Mira/ })).toBeInTheDocument();
+    expect(screen.getByText("Applications")).toBeInTheDocument();
+    expect(screen.getByText("Campaigns for you")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit profile" })).toHaveAttribute(
       "href",
-      "/creators/creator-1",
+      "/creator/profile",
     );
   });
 
-  it("shows a brand's saved profile details and public profile link", () => {
+  it("welcomes brands with campaign actions and actual activity", () => {
     useMyProfileMock.mockReturnValue({
       data: {
         brand: {
@@ -111,13 +117,11 @@ describe("overview profile previews", () => {
 
     render(<BrandOverviewPage />);
 
-    expect(screen.getByText("Your brand profile")).toBeInTheDocument();
-    expect(screen.getByText("Acme Beauty")).toBeInTheDocument();
-    expect(screen.getByText("Skincare for everyone")).toBeInTheDocument();
-    expect(screen.getByText("@acme")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View public profile" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Welcome, Acme Beauty!" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Create campaign/ })).toHaveAttribute(
       "href",
-      "/brands/brand-1",
+      "/brand/campaigns/new",
     );
+    expect(screen.getByText("Applications received")).toBeInTheDocument();
   });
 });

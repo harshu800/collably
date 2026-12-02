@@ -10,14 +10,20 @@ export default function BrandSettingsPage() {
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Settings</h1>
+      <header>
+        <p className="text-sm font-semibold text-rose-deep">Your account</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold text-ink">Settings</h1>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Manage your Collably account access and sign-in.
+        </p>
+      </header>
       <Card>
         <CardHeader>
           <CardTitle>Account</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
-          <p>
-            Signed in as <span className="font-medium">{email}</span>.
+        <CardContent className="flex flex-col gap-4 text-sm">
+          <p className="text-muted">
+            Signed in as <span className="font-semibold text-ink">{email || "your account"}</span>.
           </p>
           <div>
             <Button

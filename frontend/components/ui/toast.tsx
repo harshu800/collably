@@ -30,21 +30,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2"
+        className="pointer-events-none fixed bottom-24 right-3 z-50 flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2 sm:bottom-4 sm:right-4 sm:w-full"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto rounded-md border bg-white p-3 shadow-md",
-              t.tone === "error" && "border-red-300",
-              t.tone === "success" && "border-emerald-300",
-              (!t.tone || t.tone === "info") && "border-slate-200",
+              "pointer-events-auto rounded-2xl border bg-white p-4 shadow-card",
+              t.tone === "error" && "border-[#F1C5CA]",
+              t.tone === "success" && "border-[#C7D9C9]",
+              (!t.tone || t.tone === "info") && "border-line",
             )}
           >
-            <p className="text-sm font-semibold text-slate-900">{t.title}</p>
+            <p className="text-sm font-semibold text-ink">{t.title}</p>
             {t.description ? (
-              <p className="mt-0.5 text-sm text-slate-600">{t.description}</p>
+              <p className="mt-0.5 text-sm text-muted">{t.description}</p>
             ) : null}
           </div>
         ))}

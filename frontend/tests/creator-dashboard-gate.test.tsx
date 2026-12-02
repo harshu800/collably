@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ isLoaded: true, isSignedIn: true }),
   useClerk: () => ({ signOut: mocks.signOut }),
+  useUser: () => ({ user: null }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -79,7 +80,7 @@ describe("creator dashboard onboarding gate", () => {
     );
 
     expect(screen.getByText("Dashboard content")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My Profile" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Profile" })[0]).toHaveAttribute(
       "href",
       "/creator/profile",
     );
@@ -97,7 +98,7 @@ describe("creator dashboard onboarding gate", () => {
     );
 
     expect(screen.getByText("Brand dashboard")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Discover Creators" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Creators" })[0]).toHaveAttribute(
       "href",
       "/brand/creators",
     );

@@ -4,18 +4,33 @@ import { cn } from "@/lib/utils";
 export function Avatar({
   className,
   initials,
+  imageUrl,
+  alt,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { initials?: string }) {
+}: React.HTMLAttributes<HTMLDivElement> & {
+  initials?: string;
+  imageUrl?: string | null;
+  alt?: string;
+}) {
   return (
     <div
+      role={imageUrl ? "img" : undefined}
+      aria-label={imageUrl ? alt ?? "Profile photo" : undefined}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-medium uppercase text-brand-700",
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white bg-rose-pale bg-cover bg-center text-sm font-semibold uppercase text-rose-deep ring-1 ring-line",
         className,
       )}
-      aria-hidden="true"
+      aria-hidden={imageUrl ? undefined : "true"}
+      style={
+        imageUrl
+          ? {
+              backgroundImage: `url("${imageUrl.replace(/["\\]/g, "")}")`,
+            }
+          : undefined
+      }
       {...props}
     >
-      {initials ?? "?"}
+      {imageUrl ? null : initials ?? "?"}
     </div>
   );
 }

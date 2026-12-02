@@ -49,7 +49,7 @@ describe("public campaign applications", () => {
       refetch: vi.fn(),
     });
     useMyProfileMock.mockReturnValue({
-      data: { role: "creator" },
+      data: { role: "creator", creator: { is_onboarded: true, portfolio_links: [] } },
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
@@ -68,9 +68,15 @@ describe("public campaign applications", () => {
     await user.click(
       screen.getByRole("button", { name: "Apply for collaboration" }),
     );
+    await user.type(
+      screen.getByLabelText("Your pitch"),
+      "I create skincare tutorials and would love to work with your brand.",
+    );
+    await user.click(screen.getByRole("button", { name: "Send application" }));
 
     expect(mutateAsyncMock).toHaveBeenCalledWith({
-      pitch: "I would like to apply.",
+      pitch: "I create skincare tutorials and would love to work with your brand.",
+      portfolio_links: [],
     });
     expect(await screen.findByText("Your application has been sent.")).toBeInTheDocument();
     expect(
@@ -95,9 +101,11 @@ describe("public campaign applications", () => {
     mutateAsyncMock.mockRejectedValueOnce(new Error("Already applied"));
     render(<CampaignDetailPage params={{ id: "campaign-1" }} />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Apply for collaboration" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Apply for collaboration" }));
+    fireEvent.change(screen.getByLabelText("Your pitch"), {
+      target: { value: "I create skincare tutorials and would love this campaign." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send application" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Already applied");
   });

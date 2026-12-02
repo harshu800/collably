@@ -5,23 +5,25 @@ import { useCollaborations } from "@/lib/api/queries";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
-import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatINR } from "@/lib/money";
+import { formatDisplayText } from "@/lib/format-text";
 
 export default function BrandPaymentsPage() {
-  const q = useCollaborations();
-  if (q.isLoading) return <LoadingState />;
-  if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
-  if (!q.data || q.data.length === 0) {
+  const query = useCollaborations();
+  if (query.isLoading) return <LoadingState />;
+  if (query.isError) return <ErrorState onRetry={() => query.refetch()} />;
+  const collaborations = query.data ?? [];
+  if (collaborations.length === 0) {
     return (
       <EmptyState
-        title="No payments yet"
-        description="Funding and payout records will appear after a collaboration is funded."
+        title="Your payment activity will appear here"
+        description="Campaign funding and creator payout statuses are tracked once a collaboration is underway."
         action={
           <Link
             href="/brand/campaigns"
-            className="inline-flex min-h-10 items-center rounded-md border border-[#E4E7DE] px-4 text-sm font-medium text-[#344B35]"
+            className="inline-flex min-h-11 items-center rounded-xl bg-rose-deep px-4 text-sm font-semibold text-white hover:bg-[#a44754]"
           >
             View campaigns
           </Link>
@@ -29,44 +31,70 @@ export default function BrandPaymentsPage() {
       />
     );
   }
+
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold text-[#252B25]">Payments</h1>
-      <div className="rounded-md border border-slate-200 bg-white">
-        <Table>
-          <Thead>
-            <Tr>
-              <Th>Amount</Th>
-              <Th>Funding</Th>
-              <Th>Payout</Th>
-              <Th>Status</Th>
-              <Th></Th>
-            </Tr>
-          </Thead>
-          <Tbody>
-            {q.data.map((c) => (
-              <Tr key={c.id}>
-                <Td>{formatINR(c.price_paise)}</Td>
-                <Td>
-                  <Badge tone="info">{c.funding_status}</Badge>
-                </Td>
-                <Td>
-                  <Badge>{c.payout_status}</Badge>
-                </Td>
-                <Td>{c.status}</Td>
-                <Td className="text-right">
-                  <Link
-                    href={`/brand/collaborations/${c.id}`}
-                    className="text-sm font-medium text-brand-600 underline"
+      <header>
+        <p className="text-sm font-semibold text-rose-deep">Payment activity</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold text-ink">
+          Payments
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Track campaign funding and payout progress for your collaborations.
+        </p>
+      </header>
+      <ul className="grid gap-4 md:grid-cols-2">
+        {collaborations.map((collaboration) => (
+          <li key={collaboration.id}>
+            <Card className="h-full border-line shadow-soft">
+              <CardContent className="flex h-full flex-col gap-4 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-muted">Collaboration</p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-ink">
+                      {collaboration.id.slice(0, 8)}
+                    </p>
+                  </div>
+                  <Badge
+                    tone={
+                      collaboration.payout_status === "paid"
+                        ? "success"
+                        : collaboration.payout_status === "failed"
+                          ? "danger"
+                          : "neutral"
+                    }
                   >
-                    Open
-                  </Link>
-                </Td>
-              </Tr>
-            ))}
-          </Tbody>
-        </Table>
-      </div>
+                    {formatDisplayText(collaboration.payout_status)}
+                  </Badge>
+                </div>
+                <p className="font-display text-2xl font-semibold text-ink">
+                  {formatINR(collaboration.price_paise)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Badge
+                    tone={
+                      collaboration.funding_status === "funding_confirmed"
+                        ? "success"
+                        : "neutral"
+                    }
+                  >
+                    Funding · {formatDisplayText(collaboration.funding_status.replace(/_/g, " "))}
+                  </Badge>
+                  <Badge tone="neutral">
+                    Project · {formatDisplayText(collaboration.status.replace(/_/g, " "))}
+                  </Badge>
+                </div>
+                <Link
+                  href={`/brand/collaborations/${collaboration.id}`}
+                  className="mt-auto inline-flex min-h-11 items-center text-sm font-semibold text-rose-deep hover:underline"
+                >
+                  View collaboration
+                </Link>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

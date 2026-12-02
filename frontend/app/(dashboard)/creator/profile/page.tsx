@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -15,14 +17,22 @@ import { useMyProfile, useUpdateProfile } from "@/lib/api/queries";
 import { useApi } from "@/lib/api/useApi";
 import { publicFileUrl } from "@/lib/api/client";
 import { normalizeSocialHandles } from "@/lib/profile-socials";
-import { paiseFromRupees } from "@/lib/money";
+import { formatINR, paiseFromRupees } from "@/lib/money";
+import { formatDisplayText } from "@/lib/format-text";
+import { ArrowUpRight, Play } from "lucide-react";
 import type { CreatorProfileSelf } from "@/lib/api/types";
 
 function splitList(value: string): string[] {
   return [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
 }
 
-function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
+function CreatorProfileEditor({
+  profile,
+  onDone,
+}: {
+  profile: CreatorProfileSelf;
+  onDone: () => void;
+}) {
   const api = useApi();
   const updateProfile = useUpdateProfile();
   const [avatarFileId, setAvatarFileId] = React.useState(profile.avatar_file_id);
@@ -208,13 +218,18 @@ function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
 
   return (
     <form className="flex flex-col gap-6" onSubmit={save}>
-      <header>
-        <h1 className="text-2xl font-bold">Your creator profile</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-ink">Edit your profile</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
           Add a profile photo, Instagram handle, and portfolio so brands can
           learn about your work. Creator profile details are public. Save
           changes to publish your edits and uploads.
-        </p>
+          </p>
+        </div>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Back to profile
+        </Button>
       </header>
 
       <Card>
@@ -693,8 +708,187 @@ function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
   );
 }
 
+function CreatorMediaKit({
+  profile,
+  onEdit,
+}: {
+  profile: CreatorProfileSelf;
+  onEdit: () => void;
+}) {
+  const name = formatDisplayText(profile.display_name) || "Creator";
+  const location = [profile.city, profile.state]
+    .map(formatDisplayText)
+    .filter(Boolean)
+    .join(", ");
+  const followerCounts = profile.social_handles
+    .map((social) => social.follower_count)
+    .filter((count): count is number => typeof count === "number");
+  const maxFollowers = followerCounts.length ? Math.max(...followerCounts) : null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-rose-deep">Your creator media kit</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold text-ink">
+            Your profile, your story
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {profile.is_onboarded ? (
+            <Link
+              href={`/creators/${profile.id}`}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:bg-cream"
+            >
+              View public profile
+            </Link>
+          ) : null}
+          <Button onClick={onEdit}>Edit profile</Button>
+        </div>
+      </header>
+
+      <Card className="overflow-hidden border-line shadow-soft">
+        <div className="relative h-36 bg-[linear-gradient(115deg,#E8A7A0_0%,#F5D9D3_44%,#E9EEE6_100%)] sm:h-48">
+          <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/35" />
+          <div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-[#FCE9E2]/50" />
+        </div>
+        <CardContent className="relative flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:px-7">
+          <Avatar
+            initials={name.slice(0, 1)}
+            imageUrl={profile.avatar_file_id ? publicFileUrl(profile.avatar_file_id) : null}
+            alt={`${name} profile photo`}
+            className="-mt-12 h-24 w-24 border-4 border-white text-xl shadow-card sm:-mt-14 sm:h-28 sm:w-28"
+          />
+          <div className="min-w-0 flex-1 sm:pb-1">
+            <h2 className="font-display text-3xl font-semibold text-ink">{name}</h2>
+            <p className="mt-1 text-sm text-muted">{location || "Add your location"}</p>
+          </div>
+          {maxFollowers != null ? (
+            <div className="rounded-2xl bg-cream px-4 py-3 sm:mb-1">
+              <p className="text-xs text-muted">Largest social audience</p>
+              <p className="mt-0.5 font-semibold text-ink">
+                {maxFollowers.toLocaleString("en-IN")} followers
+              </p>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)]">
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardContent className="p-5 sm:p-6">
+              <h2 className="font-display text-xl font-semibold text-ink">About me</h2>
+              <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink-soft">
+                {profile.bio || "Add a short introduction so brands can get to know you."}
+              </p>
+            </CardContent>
+          </Card>
+
+          <section aria-labelledby="creator-portfolio-heading">
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-rose-deep">
+                  Your best work
+                </p>
+                <h2 id="creator-portfolio-heading" className="mt-1 font-display text-2xl font-semibold text-ink">
+                  Portfolio
+                </h2>
+              </div>
+              <Button variant="outline" onClick={onEdit}>Manage samples</Button>
+            </div>
+            {profile.portfolio_links.length ? (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {profile.portfolio_links.map((item, index) => (
+                  <li key={`${item.url}-${index}`}>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="flex min-h-32 flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-soft transition duration-180 hover:-translate-y-0.5 hover:shadow-lift"
+                    >
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-rose-wash text-rose-deep" aria-hidden="true">
+                        <Play size={17} />
+                      </span>
+                      <span className="mt-4 flex items-center justify-between gap-2">
+                        <span className="line-clamp-2 text-sm font-semibold text-ink">{item.label}</span>
+                        <ArrowUpRight size={16} className="text-rose-deep" aria-hidden="true" />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Card>
+                <CardContent className="p-5 text-sm leading-6 text-muted">
+                  Add content samples or portfolio links to help brands see your work.
+                  <button type="button" onClick={onEdit} className="ml-1 font-semibold text-rose-deep underline">
+                    Add a sample
+                  </button>
+                </CardContent>
+              </Card>
+            )}
+          </section>
+        </div>
+
+        <aside className="flex flex-col gap-5">
+          <Card>
+            <CardContent className="p-5">
+              <h2 className="font-display text-lg font-semibold text-ink">Creator details</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {profile.does_ugc ? <Badge>UGC creator</Badge> : null}
+                {profile.does_influencer ? <Badge>Influencer</Badge> : null}
+                {profile.niches.map((niche) => <Badge key={niche}>{formatDisplayText(niche)}</Badge>)}
+              </div>
+              {profile.content_types.length ? (
+                <p className="mt-4 text-sm leading-6 text-ink-soft">
+                  {profile.content_types.map(formatDisplayText).join(" · ")}
+                </p>
+              ) : null}
+              {profile.languages.length ? (
+                <div className="mt-4 border-t border-line pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Languages</p>
+                  <p className="mt-1 text-sm text-ink-soft">{profile.languages.map(formatDisplayText).join(", ")}</p>
+                </div>
+              ) : null}
+              {profile.starting_rate_paise != null ? (
+                <div className="mt-4 border-t border-line pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Starting rate</p>
+                  <p className="mt-1 font-display text-xl font-semibold text-ink">{formatINR(profile.starting_rate_paise)}</p>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          {profile.social_handles.length ? (
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="font-display text-lg font-semibold text-ink">Social profiles</h2>
+                <ul className="mt-3 flex flex-col gap-3">
+                  {profile.social_handles.map((social, index) => (
+                    <li key={`${social.platform}-${social.handle}-${index}`} className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-muted">{formatDisplayText(social.platform)}</p>
+                        <p className="truncate text-sm font-semibold text-ink">{social.handle}</p>
+                      </div>
+                      {typeof social.follower_count === "number" ? (
+                        <span className="shrink-0 text-xs text-muted">{social.follower_count.toLocaleString("en-IN")}</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
 export default function CreatorProfilePage() {
   const q = useMyProfile();
+  const [editing, setEditing] = React.useState(false);
   if (q.isLoading) return <LoadingState />;
   if (q.isError) {
     return (
@@ -713,5 +907,16 @@ export default function CreatorProfilePage() {
       />
     );
   }
-  return <CreatorProfileEditor key={profile.id} profile={profile} />;
+  return editing ? (
+    <CreatorProfileEditor
+      key={profile.id}
+      profile={profile}
+      onDone={() => setEditing(false)}
+    />
+  ) : (
+    <CreatorMediaKit
+      profile={profile}
+      onEdit={() => setEditing(true)}
+    />
+  );
 }

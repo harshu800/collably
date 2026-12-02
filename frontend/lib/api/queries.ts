@@ -3,6 +3,7 @@
 import {
   useMutation,
   useQuery,
+  useQueries,
   useQueryClient,
   type UseQueryOptions,
 } from "@tanstack/react-query";
@@ -177,6 +178,18 @@ export function useCampaignApplications(campaignId: string) {
     queryFn: () =>
       api.get<Application[]>(`/campaigns/${campaignId}/applications`),
     enabled: Boolean(campaignId),
+  });
+}
+
+export function useCampaignApplicationsForCampaigns(campaignIds: string[]) {
+  const api = useApi();
+  return useQueries({
+    queries: campaignIds.map((campaignId) => ({
+      queryKey: qk.campaignApps(campaignId),
+      queryFn: () =>
+        api.get<Application[]>(`/campaigns/${campaignId}/applications`),
+      enabled: Boolean(campaignId),
+    })),
   });
 }
 

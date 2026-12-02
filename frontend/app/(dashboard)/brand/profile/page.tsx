@@ -14,8 +14,18 @@ import { ProfileImageUpload } from "@/components/forms/ProfileImageUpload";
 import { useMyProfile, useUpdateProfile } from "@/lib/api/queries";
 import { normalizeSocialHandles } from "@/lib/profile-socials";
 import type { BrandProfileSelf } from "@/lib/api/types";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { publicFileUrl } from "@/lib/api/client";
+import { formatDisplayText } from "@/lib/format-text";
 
-function BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {
+function BrandProfileEditor({
+  profile,
+  onDone,
+}: {
+  profile: BrandProfileSelf;
+  onDone: () => void;
+}) {
   const updateProfile = useUpdateProfile();
   const [logoFileId, setLogoFileId] = React.useState(profile.logo_file_id);
   const [companyName, setCompanyName] = React.useState(profile.company_name ?? "");
@@ -123,12 +133,17 @@ function BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {
 
   return (
     <form className="flex flex-col gap-6" onSubmit={save}>
-      <header>
-        <h1 className="text-2xl font-bold">Brand profile</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-ink">Edit brand profile</h1>
+          <p className="mt-1 text-sm leading-6 text-muted">
           Add your company logo and details for creator collaborations. Save
           changes to publish your logo and profile edits.
-        </p>
+          </p>
+        </div>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Back to profile
+        </Button>
       </header>
 
       <Card>
@@ -456,8 +471,105 @@ function BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {
   );
 }
 
+function BrandMediaKit({
+  profile,
+  onEdit,
+}: {
+  profile: BrandProfileSelf;
+  onEdit: () => void;
+}) {
+  const name = formatDisplayText(profile.company_name) || "Your brand";
+  const location = [profile.city, profile.state]
+    .map(formatDisplayText)
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-rose-deep">Your brand presence</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold text-ink">
+            Brand profile
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/brands/${profile.id}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:bg-cream"
+          >
+            View public profile
+          </Link>
+          <Button onClick={onEdit}>Edit profile</Button>
+        </div>
+      </header>
+
+      <Card className="overflow-hidden border-line shadow-soft">
+        <div className="relative h-36 bg-[linear-gradient(115deg,#E8A7A0_0%,#F5D9D3_44%,#E9EEE6_100%)] sm:h-48">
+          <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/35" />
+          <div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-[#FCE9E2]/50" />
+        </div>
+        <CardContent className="relative flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:px-7">
+          <Avatar
+            initials={name.slice(0, 1)}
+            imageUrl={profile.logo_file_id ? publicFileUrl(profile.logo_file_id) : null}
+            alt={`${name} logo`}
+            className="-mt-12 h-24 w-24 rounded-2xl border-4 border-white text-xl shadow-card sm:-mt-14 sm:h-28 sm:w-28"
+          />
+          <div className="min-w-0 flex-1 sm:pb-1">
+            <h2 className="font-display text-3xl font-semibold text-ink">{name}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {profile.industry ? <Badge>{formatDisplayText(profile.industry)}</Badge> : null}
+              {location ? <span className="text-sm text-muted">{location}</span> : null}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)]">
+        <Card>
+          <CardContent className="p-5 sm:p-6">
+            <h2 className="font-display text-xl font-semibold text-ink">Our story</h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink-soft">
+              {profile.description || "Add a short brand introduction to help creators understand your products and point of view."}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-5">
+            <h2 className="font-display text-lg font-semibold text-ink">Brand details</h2>
+            {profile.website ? (
+              <a
+                href={profile.website}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="mt-3 block break-all text-sm font-semibold text-rose-deep underline"
+              >
+                {profile.website}
+              </a>
+            ) : (
+              <p className="mt-3 text-sm text-muted">Add your website so creators can learn more.</p>
+            )}
+            {profile.social_handles?.length ? (
+              <ul className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+                {profile.social_handles.map((social, index) => (
+                  <li key={`${social.platform}-${social.handle}-${index}`}>
+                    <p className="text-xs font-medium text-muted">{formatDisplayText(social.platform)}</p>
+                    <p className="mt-0.5 break-all text-sm font-semibold text-ink">{social.handle}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 export default function BrandProfilePage() {
   const q = useMyProfile();
+  const [editing, setEditing] = React.useState(false);
   if (q.isLoading) return <LoadingState />;
   if (q.isError) {
     return <ErrorState onRetry={() => q.refetch()} />;
@@ -471,5 +583,13 @@ export default function BrandProfilePage() {
       />
     );
   }
-  return <BrandProfileEditor key={profile.id} profile={profile} />;
+  return editing ? (
+    <BrandProfileEditor
+      key={profile.id}
+      profile={profile}
+      onDone={() => setEditing(false)}
+    />
+  ) : (
+    <BrandMediaKit profile={profile} onEdit={() => setEditing(true)} />
+  );
 }

@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function LoadingState({
@@ -13,10 +12,11 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex min-h-[8rem] items-center justify-center rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500",
+        "flex min-h-[14rem] flex-col items-center justify-center gap-3 rounded-card border border-line bg-white p-6 text-sm text-muted",
         className,
       )}
     >
+      <span className="h-10 w-10 animate-pulse rounded-full bg-rose-pale" aria-hidden="true" />
       <span>{label}…</span>
     </div>
   );

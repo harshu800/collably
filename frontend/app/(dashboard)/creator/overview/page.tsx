@@ -3,11 +3,14 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BriefcaseBusiness,
+  Camera,
+  CircleDollarSign,
   FileCheck2,
   Handshake,
+  ImagePlus,
   MapPin,
   Megaphone,
+  Sparkles,
 } from "lucide-react";
 import {
   useCampaigns,
@@ -16,58 +19,68 @@ import {
   useMyProfile,
   usePublicBrand,
 } from "@/lib/api/queries";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
 import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
+import { CampaignCard } from "@/components/ui/CampaignCard";
+import { ProgressRing } from "@/components/ui/ProgressRing";
+import { StatTile } from "@/components/ui/StatTile";
+import { publicFileUrl } from "@/lib/api/client";
 import { formatINR } from "@/lib/money";
+import { formatDisplayText } from "@/lib/format-text";
+import type { Campaign } from "@/lib/api/types";
 
-function statusTone(status: string): "success" | "info" | "neutral" {
-  if (["accepted", "completed", "approved"].includes(status)) return "success";
-  if (["submitted", "shortlisted", "invited", "in_progress"].includes(status)) {
-    return "info";
-  }
-  return "neutral";
+function CampaignPreview({ campaign }: { campaign: Campaign }) {
+  const brand = usePublicBrand(campaign.brand_id);
+  return (
+    <CampaignCard
+      campaign={campaign}
+      brandName={brand.data?.company_name}
+      brandImage={
+        brand.data?.logo_file_id ? publicFileUrl(brand.data.logo_file_id) : null
+      }
+    />
+  );
 }
 
-function CampaignBrand({ brandId }: { brandId: string }) {
-  const brand = usePublicBrand(brandId);
-  return brand.data?.company_name ? (
-    <p className="text-sm font-medium text-[#52664C]">
-      {brand.data.company_name}
-    </p>
-  ) : null;
+function collaborationLabel(status: string, payout: string) {
+  if (payout === "paid") return "Paid";
+  if (["in_review", "review"].includes(status)) return "Under review";
+  if (["funded", "in_progress"].includes(status)) return "In progress";
+  return "Awaiting content";
 }
 
 export default function CreatorOverviewPage() {
   const profileQuery = useMyProfile();
-  const collabs = useCollaborations();
-  const apps = useMyApplications();
-  const campaigns = useCampaigns({ page: 1, page_size: 4 });
+  const collabsQuery = useCollaborations();
+  const appsQuery = useMyApplications();
+  const campaignsQuery = useCampaigns({ page: 1, page_size: 4 });
 
   if (
     profileQuery.isLoading ||
-    collabs.isLoading ||
-    apps.isLoading ||
-    campaigns.isLoading
+    collabsQuery.isLoading ||
+    appsQuery.isLoading ||
+    campaignsQuery.isLoading
   ) {
     return <LoadingState />;
   }
   if (
     profileQuery.isError ||
-    collabs.isError ||
-    apps.isError ||
-    campaigns.isError
+    collabsQuery.isError ||
+    appsQuery.isError ||
+    campaignsQuery.isError
   ) {
     return (
       <ErrorState
-        description="Could not load your dashboard."
+        description="Could not load your creator home."
         onRetry={() => {
           void profileQuery.refetch();
-          void collabs.refetch();
-          void apps.refetch();
-          void campaigns.refetch();
+          void collabsQuery.refetch();
+          void appsQuery.refetch();
+          void campaignsQuery.refetch();
         }}
       />
     );
@@ -78,370 +91,196 @@ export default function CreatorOverviewPage() {
     return <LoadingState label="Taking you to profile setup" />;
   }
 
-  const socialHandles = profile.social_handles ?? [];
-  const portfolio = profile.portfolio_links ?? [];
-  const completionChecks = [
-    Boolean(profile.display_name),
-    Boolean(profile.avatar_file_id),
-    Boolean(profile.bio),
-    Boolean(profile.city),
-    Boolean(profile.niches?.length),
-    Boolean(profile.content_types?.length),
-    Boolean(socialHandles.length),
-    Boolean(portfolio.length),
+  const applications = appsQuery.data ?? [];
+  const collaborations = collabsQuery.data ?? [];
+  const activeCollaborations = collaborations.filter(
+    (item) => !["completed", "cancelled"].includes(item.status),
+  );
+  const paidTotal = collaborations
+    .filter((item) => item.payout_status === "paid")
+    .reduce((sum, item) => sum + item.price_paise, 0);
+  const campaigns = (campaignsQuery.data?.items ?? []).filter(
+    (item) => item.status === "open",
+  );
+  const checks = [
+    { label: "Add a profile photo", complete: Boolean(profile.avatar_file_id), href: "/creator/profile", icon: Camera },
+    { label: "Add a portfolio link", complete: profile.portfolio_links.length > 0, href: "/creator/profile", icon: ImagePlus },
+    { label: "Set your starting rate", complete: profile.starting_rate_paise != null, href: "/creator/profile", icon: CircleDollarSign },
   ];
   const completion = Math.round(
-    (completionChecks.filter(Boolean).length / completionChecks.length) * 100,
+    (checks.filter((item) => item.complete).length / checks.length) * 100,
   );
-  const activeCampaigns = (campaigns.data?.items ?? [])
-    .filter((campaign) => campaign.status === "open")
-    .slice(0, 3);
-  const applications = (apps.data ?? []).slice(0, 4);
-  const activeCollaborations = (collabs.data ?? []).filter(
-    (collaboration) => !["completed", "cancelled"].includes(collaboration.status),
-  );
-  const firstName = profile.display_name?.trim().split(/\s+/)[0] || "creator";
+  const firstName =
+    formatDisplayText(profile.display_name).trim().split(/\s+/)[0] || "Creator";
+  const location = [profile.city, profile.state].filter(Boolean).join(", ");
 
   return (
     <div className="flex flex-col gap-7">
-      <header className="flex flex-col gap-5 rounded-xl border border-[#E4E7DE] bg-white px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-7">
-        <div>
-          <p className="text-sm font-semibold text-[#52664C]">Your creator workspace</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#252B25]">
-            Welcome back, {firstName}!
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[#747A70]">
-            Discover brands, explore opportunities and grow your creator journey
-            with Collably.
-          </p>
-        </div>
-        <Link
-          href="/creator/campaigns"
-          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-md bg-[#344B35] px-5 text-sm font-semibold text-white hover:bg-[#293D2A] sm:self-auto"
-        >
-          Explore campaigns <ArrowRight aria-hidden="true" size={16} />
-        </Link>
-      </header>
-
-      {completion < 100 ? (
-        <Card className="border-[#E4E7DE] shadow-none">
-          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex-1">
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="font-semibold text-[#252B25]">Profile completion</h2>
-                <span className="text-sm font-semibold text-[#344B35]">
-                  {completion}%
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-[#747A70]">
-                Add a photo, content details and examples of your work to help
-                brands get to know you.
+      <header className="relative overflow-hidden rounded-[26px] border border-[#F3D9D5] bg-[linear-gradient(112deg,#FFF8F5_0%,#FDEBE7_52%,#F4F0E9_100%)] px-5 py-7 sm:px-8 sm:py-9">
+        <div className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/40 blur-2xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <Avatar
+              initials={firstName.slice(0, 1)}
+              imageUrl={profile.avatar_file_id ? publicFileUrl(profile.avatar_file_id) : null}
+              alt={`${profile.display_name ?? "Creator"} profile photo`}
+              className="h-[58px] w-[58px] border-2 border-white text-lg shadow-soft"
+            />
+            <div>
+              <p className="text-sm font-semibold text-rose-deep">Your creator space</p>
+              <h1 className="mt-1 font-display text-3xl font-semibold leading-tight text-ink sm:text-[38px]">
+                Hey {firstName} <span aria-hidden="true">👋</span>
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
+                Your next beauty collab could be just around the corner.
               </p>
-              <div
-                className="mt-3 h-2 overflow-hidden rounded-full bg-[#E9EBDD]"
-                role="progressbar"
-                aria-label="Profile completion"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={completion}
-              >
-                <div
-                  className="h-full rounded-full bg-[#52664C]"
-                  style={{ width: `${completion}%` }}
-                />
-              </div>
+              {location ? (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted">
+                  <MapPin size={14} aria-hidden="true" /> {location}
+                </p>
+              ) : null}
             </div>
-            <Link
-              href="/creator/profile"
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[#344B35] px-4 text-sm font-medium text-white hover:bg-[#293D2A] sm:shrink-0"
-            >
-              Complete your profile
-            </Link>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <section aria-labelledby="campaigns-heading">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Megaphone aria-hidden="true" size={18} className="text-[#66785F]" />
-            <h2 id="campaigns-heading" className="text-lg font-semibold text-[#252B25]">
-              Discover campaigns
-            </h2>
           </div>
           <Link
             href="/creator/campaigns"
-            className="text-sm font-medium text-[#344B35] hover:underline"
+            className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-xl bg-rose-deep px-5 text-sm font-semibold text-white shadow-soft transition duration-180 hover:bg-[#a44754] sm:self-center"
           >
-            View all
+            Browse campaigns <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
-        {activeCampaigns.length ? (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {activeCampaigns.map((campaign) => (
-              <li key={campaign.id}>
-                <Card className="h-full border-[#E4E7DE] shadow-none">
-                  <CardContent className="flex h-full flex-col gap-3 p-5">
-                    <CampaignBrand brandId={campaign.brand_id} />
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-semibold text-[#252B25]">{campaign.title}</h3>
-                      <Badge tone="success">Open</Badge>
-                    </div>
-                    <p className="text-sm text-[#747A70]">
-                      {campaign.type} campaign
-                    </p>
-                    {campaign.niches.length ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {campaign.niches.slice(0, 3).map((niche) => (
-                          <Badge key={niche}>{niche}</Badge>
-                        ))}
-                      </div>
-                    ) : null}
-                    <p className="mt-auto text-sm font-medium text-[#52664C]">
-                      {formatINR(campaign.budget_paise)}
-                      {campaign.submission_deadline
-                        ? ` · Apply by ${new Date(
-                            campaign.submission_deadline,
-                          ).toLocaleDateString()}`
-                        : ""}
-                    </p>
+      </header>
+
+      <section aria-labelledby="profile-completion-title">
+        <Card className="overflow-hidden border-line bg-white shadow-soft">
+          <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-6">
+            <ProgressRing value={completion} size={86} strokeWidth={8} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="profile-completion-title" className="font-display text-xl font-semibold text-ink">
+                  A little more glow-up for your profile
+                </h2>
+                <span className="text-xs font-medium text-muted">{completion}% complete</span>
+              </div>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                Small details help brands picture working with you.
+              </p>
+              <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+                {checks.map(({ label, complete, href, icon: Icon }) => (
+                  <li key={label}>
                     <Link
-                      href={`/campaigns/${campaign.id}`}
-                      className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#344B35] hover:underline"
+                      href={href}
+                      className="flex min-h-11 items-center gap-2 rounded-xl bg-cream px-3 text-xs font-medium text-ink-soft transition-colors hover:bg-rose-wash"
                     >
-                      View campaign <ArrowRight aria-hidden="true" size={15} />
+                      <Icon size={15} className={complete ? "text-sage" : "text-rose-deep"} aria-hidden="true" />
+                      <span className={complete ? "line-through decoration-muted" : ""}>{label}</span>
+                      {complete ? <span className="sr-only">complete</span> : null}
                     </Link>
-                  </CardContent>
-                </Card>
-              </li>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Link
+              href="/creator/profile"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:border-rose hover:bg-rose-wash sm:shrink-0"
+            >
+              Edit profile
+            </Link>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-label="Your creator activity">
+        <div className="dashboard-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="flex w-max gap-3 pb-2 sm:grid sm:w-full sm:grid-cols-3">
+            <StatTile label="Applications" value={applications.length} icon={FileCheck2} detail="Sent to brands" />
+            <StatTile label="Active collabs" value={activeCollaborations.length} icon={Handshake} detail="Work in progress" />
+            <StatTile label="Paid out" value={formatINR(paidTotal)} icon={CircleDollarSign} detail="Completed payouts" />
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          Profile views are not available in your account metrics yet.
+        </p>
+      </section>
+
+      <section aria-labelledby="campaigns-for-you">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-rose-deep">Made for your next post</p>
+            <h2 id="campaigns-for-you" className="mt-1 font-display text-2xl font-semibold text-ink">
+              Campaigns for you
+            </h2>
+          </div>
+          <Link href="/creator/campaigns" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-rose-deep hover:underline">
+            See all <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+        {campaigns.length ? (
+          <div className="dashboard-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 lg:grid-cols-3">
+            {campaigns.slice(0, 5).map((campaign) => (
+              <div className="snap-start" key={campaign.id}>
+                <CampaignPreview campaign={campaign} />
+              </div>
             ))}
-          </ul>
+          </div>
         ) : (
           <EmptyState
-            title="No open campaigns right now"
-            description="Explore the campaign board and check back as new opportunities are posted."
+            title="No campaigns are open right now"
+            description="New beauty and lifestyle briefs are added regularly. Come back soon, or complete your media kit in the meantime."
             action={
-              <Link
-                href="/creator/campaigns"
-                className="inline-flex min-h-10 items-center rounded-md bg-[#344B35] px-4 text-sm font-medium text-white hover:bg-[#293D2A]"
-              >
-                Explore campaigns
+              <Link href="/creator/profile" className="inline-flex min-h-11 items-center rounded-xl bg-rose-deep px-4 text-sm font-semibold text-white">
+                Polish your profile
               </Link>
             }
           />
         )}
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section aria-labelledby="applications-heading">
-          <Card className="h-full border-[#E4E7DE] shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2">
-                  <FileCheck2 aria-hidden="true" size={18} className="text-[#66785F]" />
-                  My applications
-                </span>
-                <Link
-                  href="/creator/applications"
-                  className="text-sm font-medium text-[#344B35] hover:underline"
-                >
-                  View all
-                </Link>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              {applications.length ? (
-                <ul className="divide-y divide-[#E4E7DE]">
-                  {applications.map((application) => (
-                    <li
-                      key={application.id}
-                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                    >
-                      <span className="truncate text-sm text-[#52664C]">
-                        Campaign {application.campaign_id.slice(0, 8)}
-                      </span>
-                      <Badge tone={statusTone(application.status)}>
-                        {application.status}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyState
-                  title="No applications yet"
-                  description="Find a campaign that fits your work and send your first application."
-                  action={
-                    <Link
-                      href="/creator/campaigns"
-                      className="inline-flex min-h-10 items-center rounded-md border border-[#E4E7DE] px-4 text-sm font-medium text-[#344B35] hover:bg-[#F7F7F0]"
-                    >
-                      Find campaigns
-                    </Link>
-                  }
-                />
-              )}
-            </CardContent>
-          </Card>
-        </section>
-
-        <section aria-labelledby="collaborations-heading">
-          <Card className="h-full border-[#E4E7DE] shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2">
-                  <Handshake aria-hidden="true" size={18} className="text-[#66785F]" />
-                  Active collaborations
-                </span>
-                <Link
-                  href="/creator/collaborations"
-                  className="text-sm font-medium text-[#344B35] hover:underline"
-                >
-                  View all
-                </Link>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              {activeCollaborations.length ? (
-                <ul className="divide-y divide-[#E4E7DE]">
-                  {activeCollaborations.slice(0, 4).map((collaboration) => (
-                    <li
-                      key={collaboration.id}
-                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                    >
-                      <span className="truncate text-sm text-[#52664C]">
+      <section aria-labelledby="collaborations-title">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-rose-deep">Your work, in motion</p>
+            <h2 id="collaborations-title" className="mt-1 font-display text-2xl font-semibold text-ink">
+              Active collaborations
+            </h2>
+          </div>
+          <Link href="/creator/collaborations" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-rose-deep hover:underline">
+            View all <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+        {activeCollaborations.length ? (
+          <Card className="border-line shadow-soft">
+            <ul className="divide-y divide-line px-5">
+              {activeCollaborations.slice(0, 4).map((collaboration) => (
+                <li key={collaboration.id} className="flex items-center justify-between gap-4 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sage-wash text-sage">
+                      <Sparkles size={17} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-ink">
                         Collaboration {collaboration.id.slice(0, 8)}
-                      </span>
-                      <Badge tone={statusTone(collaboration.status)}>
-                        {collaboration.status}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyState
-                  title="No collaborations yet"
-                  description="Accepted applications become collaborations and appear here."
-                  action={
-                    <Link
-                      href="/creator/campaigns"
-                      className="inline-flex min-h-10 items-center rounded-md border border-[#E4E7DE] px-4 text-sm font-medium text-[#344B35] hover:bg-[#F7F7F0]"
-                    >
-                      Discover campaigns
-                    </Link>
-                  }
-                />
-              )}
-            </CardContent>
+                      </p>
+                      <p className="mt-1 text-xs text-muted">{formatINR(collaboration.price_paise)}</p>
+                    </div>
+                  </div>
+                  <Badge tone={collaboration.payout_status === "paid" ? "success" : "info"}>
+                    {collaborationLabel(collaboration.status, collaboration.payout_status)}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
           </Card>
-        </section>
-      </div>
-
-      <section aria-labelledby="profile-heading">
-        <Card className="border-[#E4E7DE] shadow-none">
-          <CardHeader>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#66785F]">
-                  Make a great first impression
-                </p>
-                <CardTitle id="profile-heading" className="mt-1 text-lg text-[#252B25]">
-                  Your creator profile
-                </CardTitle>
-              </div>
-              <Link
-                href="/creator/profile"
-                className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#344B35] hover:underline"
-              >
-                Edit profile <ArrowRight aria-hidden="true" size={15} />
+        ) : (
+          <EmptyState
+            title="No collabs yet"
+            description="Apply to 3 campaigns to get started. Your brief, deliverables and payment status will live here."
+            action={
+              <Link href="/creator/campaigns" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-deep px-4 text-sm font-semibold text-white">
+                <Megaphone size={16} aria-hidden="true" /> Browse campaigns
               </Link>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4 pt-4">
-            <div>
-              <h3 className="text-xl font-semibold text-[#252B25]">
-                {profile.display_name ?? "Creator profile"}
-              </h3>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#747A70]">
-                <MapPin aria-hidden="true" size={15} />
-                {[profile.city, profile.state].filter(Boolean).join(", ") ||
-                  "Location not added"}
-              </p>
-            </div>
-            {profile.bio ? (
-              <p className="whitespace-pre-wrap text-sm leading-6 text-[#52664C]">
-                {profile.bio}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              {profile.does_ugc ? <Badge>UGC</Badge> : null}
-              {profile.does_influencer ? <Badge>Influencer</Badge> : null}
-              {profile.niches.map((niche) => (
-                <Badge key={niche}>{niche}</Badge>
-              ))}
-            </div>
-            {profile.content_types?.length ||
-            profile.languages?.length ||
-            profile.starting_rate_paise != null ? (
-              <dl className="grid gap-3 rounded-lg bg-[#F7F7F0] p-4 text-sm sm:grid-cols-2">
-                {profile.languages?.length ? (
-                  <div>
-                    <dt className="font-medium text-[#252B25]">Languages</dt>
-                    <dd className="text-[#747A70]">{profile.languages.join(", ")}</dd>
-                  </div>
-                ) : null}
-                {profile.content_types?.length ? (
-                  <div>
-                    <dt className="font-medium text-[#252B25]">Content types</dt>
-                    <dd className="text-[#747A70]">
-                      {profile.content_types.join(", ")}
-                    </dd>
-                  </div>
-                ) : null}
-                {profile.starting_rate_paise != null ? (
-                  <div>
-                    <dt className="font-medium text-[#252B25]">Starting rate</dt>
-                    <dd className="text-[#747A70]">
-                      {formatINR(profile.starting_rate_paise)}
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-            ) : null}
-            {portfolio.length ? (
-              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                {portfolio.map((item) => (
-                  <li key={item.url}>
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex items-center gap-1 font-medium text-[#344B35] underline underline-offset-4"
-                    >
-                      <BriefcaseBusiness aria-hidden="true" size={14} />
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {socialHandles.map((social) => (
-                <span key={`${social.platform}-${social.handle}`} className="text-sm text-[#52664C]">
-                  {social.platform}: {social.handle}
-                  {social.follower_count != null
-                    ? ` · ${social.follower_count.toLocaleString()} followers`
-                    : ""}
-                </span>
-              ))}
-              <Link
-                href={`/creators/${profile.id}`}
-                className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[#344B35] hover:underline"
-              >
-                View public profile
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+            }
+          />
+        )}
       </section>
     </div>
   );

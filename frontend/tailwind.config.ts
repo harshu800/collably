@@ -10,18 +10,52 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          50: "#F7F7F0",
-          100: "#E9EBDD",
-          500: "#52664C",
-          600: "#344B35",
-          700: "#293D2A",
+          50: "#FFF7F5",
+          100: "#FBE7E4",
+          500: "#D9777F",
+          600: "#B95461",
+          700: "#963D4B",
         },
-        peach: {
-          100: "#fff1e8",
+        cream: {
+          DEFAULT: "#FBF7F2",
+          deep: "#F4ECE5",
+          card: "#FFFFFF",
+        },
+        rose: {
+          DEFAULT: "#E8A7A0",
+          deep: "#B95461",
+          wash: "#FFF0ED",
+          pale: "#FBE7E4",
+        },
+        plum: {
+          DEFAULT: "#2B1B22",
+          soft: "#49383F",
+        },
+        espresso: {
+          DEFAULT: "#2B1B22",
+        },
+        muted: "#766A6F",
+        line: "#E9DFD9",
+        sage: {
+          DEFAULT: "#2F4A3A",
+          wash: "#EAF0EA",
         },
       },
       fontFamily: {
-        sans: ["ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Fraunces", "Iowan Old Style", "Palatino Linotype", "Georgia", "serif"],
+      },
+      borderRadius: {
+        card: "20px",
+        "2.5xl": "1.25rem",
+      },
+      boxShadow: {
+        soft: "0 6px 20px rgba(43, 27, 34, 0.06)",
+        card: "0 12px 32px rgba(43, 27, 34, 0.08)",
+        lift: "0 16px 36px rgba(43, 27, 34, 0.11)",
+      },
+      transitionDuration: {
+        180: "180ms",
       },
     },
   },

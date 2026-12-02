@@ -38,15 +38,18 @@ export function Tabs({
 export function TabsList({
   className,
   children,
+  "aria-label": ariaLabel,
 }: {
   className?: string;
   children: React.ReactNode;
+  "aria-label"?: string;
 }) {
   return (
     <div
       role="tablist"
+      aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 p-1",
+        "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-cream p-1",
         className,
       )}
     >
@@ -72,8 +75,8 @@ export function TabsTrigger({
       aria-selected={active}
       onClick={() => ctx.setValue(value)}
       className={cn(
-        "rounded px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1",
-        active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+        "min-h-10 shrink-0 rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-deep focus-visible:ring-offset-1",
+        active ? "bg-white text-rose-deep shadow-soft" : "text-muted hover:text-ink",
       )}
     >
       {children}

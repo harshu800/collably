@@ -14,11 +14,24 @@ export default function BrandPaymentsPage() {
   if (q.isLoading) return <LoadingState />;
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
   if (!q.data || q.data.length === 0) {
-    return <EmptyState title="No payments yet" />;
+    return (
+      <EmptyState
+        title="No payments yet"
+        description="Funding and payout records will appear after a collaboration is funded."
+        action={
+          <Link
+            href="/brand/campaigns"
+            className="inline-flex min-h-10 items-center rounded-md border border-[#E4E7DE] px-4 text-sm font-medium text-[#344B35]"
+          >
+            View campaigns
+          </Link>
+        }
+      />
+    );
   }
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Funding and payouts</h1>
+      <h1 className="text-2xl font-semibold text-[#252B25]">Payments</h1>
       <div className="rounded-md border border-slate-200 bg-white">
         <Table>
           <Thead>

@@ -8,7 +8,7 @@ type Size = "sm" | "md" | "lg";
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    "bg-brand-600 text-white hover:bg-brand-500 focus-visible:ring-brand-600",
+    "bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-600",
   secondary:
     "bg-slate-100 text-slate-900 hover:bg-slate-200 focus-visible:ring-slate-400",
   ghost:

@@ -4,11 +4,11 @@
 
 :root {
   color-scheme: light;
-  --color-ink: #24143f;
-  --color-lavender: #f5f0ff;
-  --color-lavender-deep: #ede4ff;
-  --color-mint: #d9f5e8;
-  --color-peach: #ffe1d6;
+  --color-ink: #252b25;
+  --color-olive: #344b35;
+  --color-sage: #e9ebdd;
+  --color-background: #f7f7f0;
+  --color-border: #e4e7de;
 }
 
 html,
@@ -21,18 +21,18 @@ html {
 }
 
 body {
-  background: #fcfbff;
+  background: var(--color-background);
   color: var(--color-ink);
 }
 
 ::selection {
-  background: #ddd2ff;
-  color: #271653;
+  background: var(--color-sage);
+  color: var(--color-olive);
 }
 
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid rgb(109 40 217);
+  outline: 2px solid var(--color-olive);
   outline-offset: 2px;
 }
 

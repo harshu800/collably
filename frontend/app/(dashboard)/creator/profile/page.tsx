@@ -59,6 +59,17 @@ function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
       (item) => item.platform.toLowerCase() === "instagram",
     ),
   );
+  const [instagramFollowers, setInstagramFollowers] = React.useState(
+    profile.social_handles.find(
+      (item) => item.platform.toLowerCase() === "instagram",
+    )?.follower_count == null
+      ? ""
+      : String(
+          profile.social_handles.find(
+            (item) => item.platform.toLowerCase() === "instagram",
+          )?.follower_count,
+        ),
+  );
   const [youtubeUrl, setYoutubeUrl] = React.useState(
     profile.social_handles.find(
       (item) => item.platform.toLowerCase() === "youtube",
@@ -168,7 +179,9 @@ function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
                 {
                   platform: "Instagram",
                   handle: `@${normalizedInstagram}`,
-                  follower_count: instagramMetadata?.follower_count,
+                  follower_count: instagramFollowers.trim()
+                    ? Number(instagramFollowers)
+                    : instagramMetadata?.follower_count,
                   unverified: instagramMetadata?.unverified ?? true,
                 },
               ]
@@ -352,6 +365,21 @@ function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
             />
             <span className="font-normal text-slate-500">
               The handle is displayed publicly and is not verified by Collably.
+            </span>
+          </label>
+          <label className="flex max-w-xl flex-col gap-1 text-sm font-medium">
+            Instagram followers
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={instagramFollowers}
+              onChange={(event) => setInstagramFollowers(event.target.value)}
+              placeholder="Optional"
+            />
+            <span className="font-normal text-slate-500">
+              This count is self-reported and is not verified by Collably.
             </span>
           </label>
           <label className="flex max-w-xl flex-col gap-1 text-sm font-medium">
@@ -610,6 +638,17 @@ function CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {
               profile.social_handles.find(
                 (item) => item.platform.toLowerCase() === "instagram",
               ),
+            );
+            setInstagramFollowers(
+              profile.social_handles.find(
+                (item) => item.platform.toLowerCase() === "instagram",
+              )?.follower_count == null
+                ? ""
+                : String(
+                    profile.social_handles.find(
+                      (item) => item.platform.toLowerCase() === "instagram",
+                    )?.follower_count,
+                  ),
             );
             setYoutubeUrl(
               profile.social_handles.find(

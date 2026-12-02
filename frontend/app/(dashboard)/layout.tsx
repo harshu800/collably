@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/api/useApi";
+import { useMyProfile } from "@/lib/api/queries";
 import { DashboardNav } from "@/components/layout/DashboardNav";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -49,6 +50,12 @@ export default function DashboardLayout({
     queryFn: () => api.get<MeOut>("/users/me"),
     enabled: Boolean(isLoaded && isSignedIn),
   });
+  const creatorProfileQuery = useMyProfile({
+    enabled: Boolean(
+      isLoaded && isSignedIn && meQuery.data?.role === "creator",
+    ),
+  });
+  const isCreatorOnboarding = pathname === "/creator/onboarding";
 
   React.useEffect(() => {
     if (meQuery.data && meQuery.data.role === null) {
@@ -56,7 +63,30 @@ export default function DashboardLayout({
     }
   }, [meQuery.data, router]);
 
-  if (!isLoaded || meQuery.isLoading || !isSignedIn) {
+  React.useEffect(() => {
+    if (meQuery.data?.role !== "creator" || creatorProfileQuery.isLoading) return;
+    if (creatorProfileQuery.isError) return;
+    const onboarded = creatorProfileQuery.data?.creator?.is_onboarded === true;
+    if (!onboarded && !isCreatorOnboarding) {
+      router.replace("/creator/onboarding");
+    } else if (onboarded && isCreatorOnboarding) {
+      router.replace("/creator/overview");
+    }
+  }, [
+    creatorProfileQuery.data,
+    creatorProfileQuery.isError,
+    creatorProfileQuery.isLoading,
+    isCreatorOnboarding,
+    meQuery.data?.role,
+    router,
+  ]);
+
+  if (
+    !isLoaded ||
+    meQuery.isLoading ||
+    !isSignedIn ||
+    (meQuery.data?.role === "creator" && creatorProfileQuery.isLoading)
+  ) {
     return (
       <main className="mx-auto max-w-3xl p-10">
         <LoadingState
@@ -78,6 +108,17 @@ export default function DashboardLayout({
   }
 
   const me = meQuery.data;
+
+  if (me.role === "creator" && creatorProfileQuery.isError) {
+    return (
+      <main className="mx-auto max-w-3xl p-10">
+        <ErrorState
+          description="Could not check your creator profile."
+          onRetry={() => creatorProfileQuery.refetch()}
+        />
+      </main>
+    );
+  }
 
   if (me.role === null) {
     return (
@@ -107,8 +148,32 @@ export default function DashboardLayout({
     );
   }
 
+  if (
+    me.role === "creator" &&
+    !isCreatorOnboarding &&
+    creatorProfileQuery.data?.creator?.is_onboarded !== true
+  ) {
+    return (
+      <main className="mx-auto max-w-3xl p-10">
+        <LoadingState label="Taking you to profile setup" />
+      </main>
+    );
+  }
+
+  if (
+    me.role === "creator" &&
+    isCreatorOnboarding &&
+    creatorProfileQuery.data?.creator?.is_onboarded === true
+  ) {
+    return (
+      <main className="mx-auto max-w-3xl p-10">
+        <LoadingState label="Opening your dashboard" />
+      </main>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#fcfbff] md:flex">
+    <div className="min-h-screen bg-[#F7F7F0] md:flex">
       <DashboardNav role={me.role} />
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
         <div className="mx-auto w-full max-w-6xl">{children}</div>

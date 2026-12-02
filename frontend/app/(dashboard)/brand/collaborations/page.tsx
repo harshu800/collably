@@ -20,8 +20,16 @@ export default function BrandCollaborationsPage() {
   if (open.length === 0) {
     return (
       <EmptyState
-        title="No active collaborations"
-        description="Accept an application to start a collaboration."
+        title="Your collaborations will appear here"
+        description="Accept an application to start working with a creator."
+        action={
+          <Link
+            href="/brand/creators"
+            className="inline-flex min-h-10 items-center rounded-md border border-[#E4E7DE] px-4 text-sm font-medium text-[#344B35]"
+          >
+            Discover Creators
+          </Link>
+        }
       />
     );
   }

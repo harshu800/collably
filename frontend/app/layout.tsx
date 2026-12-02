@@ -19,14 +19,14 @@ export default function RootLayout({
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       appearance={{
         variables: {
-          colorPrimary: "#6d28d9",
-          colorBackground: "#fcfbff",
-          colorText: "#201b2b",
+          colorPrimary: "#344B35",
+          colorBackground: "#F7F7F0",
+          colorText: "#252B25",
         },
       }}
     >
       <html lang="en">
-        <body className="min-h-screen bg-white text-slate-900 antialiased">
+        <body className="min-h-screen bg-[#F7F7F0] text-[#252B25] antialiased">
           <AppProviders>{children}</AppProviders>
         </body>
       </html>

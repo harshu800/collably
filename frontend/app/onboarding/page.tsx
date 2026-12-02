@@ -27,7 +27,7 @@ interface MeOut {
 }
 
 const ROLE_HOME: Record<Role, string> = {
-  creator: "/creator/overview",
+  creator: "/creator/onboarding",
   brand: "/brand/overview",
   admin: "/admin/overview",
 };

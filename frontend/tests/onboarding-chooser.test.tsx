@@ -36,7 +36,7 @@ vi.mock("@/lib/api/useApi", () => ({
 import OnboardingPage from "@/app/onboarding/page";
 
 describe("OnboardingPage chooser", () => {
-  it("POSTs the selected role and routes to the role home", async () => {
+  it("POSTs the selected role and routes creators into profile setup", async () => {
     const user = userEvent.setup();
     render(<OnboardingPage />);
     const button = await screen.findByRole("button", {
@@ -49,7 +49,7 @@ describe("OnboardingPage chooser", () => {
       });
     });
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/creator/overview");
+      expect(replace).toHaveBeenCalledWith("/creator/onboarding");
     });
   });
 });

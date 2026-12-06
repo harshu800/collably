@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Clapperboard } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Clapperboard, Clock3 } from "lucide-react";
 import type { Campaign } from "@/lib/api/types";
 import { formatINR } from "@/lib/money";
 import { formatDisplayText } from "@/lib/format-text";
@@ -14,11 +14,19 @@ export function CampaignCard({
   campaign,
   brandName,
   brandImage,
+  isFoundingCreator = false,
 }: {
   campaign: Campaign;
   brandName?: string | null;
   brandImage?: string | null;
+  isFoundingCreator?: boolean;
 }) {
+  const earlyAccessHoursLeft = campaign.early_access_until
+    ? Math.ceil(
+        (new Date(campaign.early_access_until).getTime() - Date.now()) /
+          (60 * 60 * 1000),
+      )
+    : 0;
   return (
     <Card className="group min-w-[min(84vw,340px)] overflow-hidden border-line bg-white shadow-soft transition duration-180 hover:-translate-y-0.5 hover:shadow-lift sm:min-w-[320px]">
       <div className="relative h-28 overflow-hidden bg-[linear-gradient(125deg,#F8E2DF_0%,#F7EEE6_52%,#E6EDE6_100%)]">
@@ -64,6 +72,12 @@ export function CampaignCard({
             <Badge key={platform} tone="neutral">{platform}</Badge>
           ))}
         </div>
+        {isFoundingCreator && earlyAccessHoursLeft > 0 ? (
+          <Badge tone="warning" className="w-fit">
+            <Clock3 size={13} className="mr-1" aria-hidden="true" />
+            Early access · {earlyAccessHoursLeft}h left
+          </Badge>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
           <p className="font-semibold text-ink">{formatINR(campaign.budget_paise)}</p>
           <span className="inline-flex items-center gap-1 text-xs text-muted">

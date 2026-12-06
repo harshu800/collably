@@ -16,6 +16,13 @@ from app.schemas.profile import CreatorPublicOut
 router = APIRouter(prefix="/creators", tags=["creators"])
 
 
+def _creator_public(row: CreatorProfile) -> CreatorPublicOut:
+    data = dict(row.__dict__)
+    if not row.show_starting_rate:
+        data["starting_rate_paise"] = None
+    return CreatorPublicOut.model_validate(data)
+
+
 class CreatorListOut(BaseModel):
     items: list[CreatorPublicOut]
     page: int
@@ -39,7 +46,10 @@ async def list_creators(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
     db: AsyncSession = Depends(get_db),
 ) -> CreatorListOut:
-    conditions = [CreatorProfile.is_onboarded.is_(True)]
+    conditions = [
+        CreatorProfile.is_onboarded.is_(True),
+        CreatorProfile.public_profile_enabled.is_(True),
+    ]
     if niche:
         conditions.append(CreatorProfile.niches.any(niche))
     if content_type:
@@ -84,7 +94,7 @@ async def list_creators(
     rows = (await db.execute(stmt)).scalars().all()
 
     return CreatorListOut(
-        items=[CreatorPublicOut.model_validate(r) for r in rows],
+        items=[_creator_public(r) for r in rows],
         page=page,
         page_size=page_size,
         total=total,
@@ -97,9 +107,29 @@ async def get_creator(
     db: AsyncSession = Depends(get_db),
 ) -> CreatorPublicOut:
     row = await db.get(CreatorProfile, creator_id)
-    if row is None or not row.is_onboarded:
+    if row is None or not row.is_onboarded or not row.public_profile_enabled:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Creator not found.",
         )
-    return CreatorPublicOut.model_validate(row)
+    return _creator_public(row)
+
+
+@router.get("/by-slug/{slug}", response_model=CreatorPublicOut)
+async def get_creator_by_slug(
+    slug: str,
+    db: AsyncSession = Depends(get_db),
+) -> CreatorPublicOut:
+    row = (
+        await db.execute(select(CreatorProfile).where(CreatorProfile.slug == slug))
+    ).scalar_one_or_none()
+    if (
+        row is None
+        or not row.is_onboarded
+        or not row.public_profile_enabled
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Creator not found.",
+        )
+    return _creator_public(row)

@@ -13,6 +13,7 @@ from app.api.v1 import (
     creators,
     deliverables,
     files,
+    founding,
     health,
     mock_payments,
     notifications,
@@ -29,6 +30,7 @@ api_router.include_router(users.router)
 api_router.include_router(creators.router)
 api_router.include_router(brands.router)
 api_router.include_router(files.router)
+api_router.include_router(founding.router)
 api_router.include_router(campaigns.router)
 api_router.include_router(applications.router)
 api_router.include_router(collaborations.router)

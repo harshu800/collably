@@ -3,8 +3,20 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -64,8 +76,32 @@ class CreatorProfile(Base, TimestampMixin):
         default=list,
     )
     is_onboarded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_founding_creator: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    founding_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    founding_awarded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    profile_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    slug: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
+    slug_edited: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    public_profile_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    show_starting_rate: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     __table_args__ = (
+        CheckConstraint(
+            "founding_number IS NULL OR founding_number BETWEEN 1 AND 100",
+            name="founding_number_range",
+        ),
         CheckConstraint("currency = 'INR'", name="currency_inr_only"),
         Index(
             "ix_creator_profiles_niches_gin",

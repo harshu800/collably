@@ -96,6 +96,33 @@ async def get_current_user(
     return user
 
 
+async def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    """Resolve a bearer user when supplied, without provisioning anonymous users."""
+
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        claims = verify_clerk_jwt(credentials.credentials)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    user = (
+        await db.execute(select(User).where(User.clerk_user_id == claims.sub))
+    ).scalar_one_or_none()
+    if user is not None and not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account not found or deactivated.",
+        )
+    return user
+
+
 def require_role(*roles: UserRole | str) -> Callable[..., Awaitable[User]]:
     """Dependency factory enforcing that ``current_user.role`` is in ``roles``.
 

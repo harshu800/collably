@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/states/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
+import { FoundingBadge } from "@/components/ui/FoundingBadge";
 import { formatINR } from "@/lib/money";
 import { publicFileUrl } from "@/lib/api/client";
 import { formatDisplayText } from "@/lib/format-text";
@@ -108,6 +109,11 @@ export default function CreatorDetailPage({
               <h1 className="mt-1 truncate font-display text-3xl font-semibold text-ink sm:text-4xl">
                 {name}
               </h1>
+              {creator.is_founding_creator && creator.founding_number ? (
+                <div className="mt-2">
+                  <FoundingBadge number={creator.founding_number} size="md" />
+                </div>
+              ) : null}
               <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted">
                 <MapPin size={15} aria-hidden="true" />
                 {location || "Location not listed"}

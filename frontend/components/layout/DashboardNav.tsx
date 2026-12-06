@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Crown,
   CircleDollarSign,
   FileCheck2,
   Handshake,
@@ -38,6 +39,7 @@ const CREATOR_LINKS = [
   { href: "/creator/collaborations", label: "Collaborations" },
   { href: "/creator/payments", label: "Earnings" },
   { href: "/creator/profile", label: "Profile" },
+  { href: "/creator/overview#founding-creator", label: "Founding Creator" },
   { href: "/creator/settings", label: "Settings" },
 ];
 
@@ -78,6 +80,7 @@ const ICONS: Record<string, LucideIcon> = {
   Reports: ScrollText,
   Disputes: ShieldAlert,
   "Audit log": ScrollText,
+  "Founding Creator": Crown,
 };
 
 function initials(name?: string | null) {

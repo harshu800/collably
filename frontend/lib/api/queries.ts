@@ -17,10 +17,12 @@ import type {
   Campaign,
   CampaignList,
   Collaboration,
+  CreatorProfileSelf,
   CreatorList,
   CreatorPublic,
   Deliverable,
   Dispute,
+  FoundingSpots,
   MeProfile,
   Notification,
   Payment,
@@ -51,6 +53,7 @@ export const qk = {
   payout: (collabId: string) => ["collaborations", collabId, "payout"] as const,
   payoutMethod: ["me", "payout-method"] as const,
   notifications: ["me", "notifications"] as const,
+  foundingSpots: ["founding", "spots-left"] as const,
   adminUsers: ["admin", "users"] as const,
   adminCampaigns: ["admin", "campaigns"] as const,
   adminCollaborations: ["admin", "collaborations"] as const,
@@ -75,12 +78,31 @@ export function useMyProfile(
   });
 }
 
+export function useFoundingSpots() {
+  const api = useApi();
+  return useQuery<FoundingSpots>({
+    queryKey: qk.foundingSpots,
+    queryFn: () => api.get<FoundingSpots>("/founding/spots-left"),
+    staleTime: 60_000,
+  });
+}
+
 export function useUpdateProfile() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: Record<string, unknown>) =>
       api.patch<MeProfile>("/me/profile", { body: patch }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.profile }),
+  });
+}
+
+export function useUpdateProfileSlug() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slug: string) =>
+      api.patch<CreatorProfileSelf>("/me/profile/slug", { body: { slug } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.profile }),
   });
 }

@@ -36,6 +36,20 @@ export interface CreatorPublic {
     follower_count?: number;
     unverified: true;
   }[];
+  is_founding_creator: boolean;
+  founding_number: number | null;
+  slug: string | null;
+}
+
+export interface ProfileCompletion {
+  percent: number;
+  missing_items: string[];
+  is_complete: boolean;
+}
+
+export interface FoundingSpots {
+  spots_left: number;
+  limit: number;
 }
 
 export interface CreatorList {
@@ -65,6 +79,7 @@ export interface Campaign {
   disclosure_required: boolean;
   eligibility_filters: Record<string, unknown>;
   status: "draft" | "open" | "closed" | "archived";
+  early_access_until: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -260,6 +275,15 @@ export interface CreatorProfileSelf {
     unverified?: boolean;
   }[];
   is_onboarded: boolean;
+  is_founding_creator: boolean;
+  founding_number: number | null;
+  founding_awarded_at: string | null;
+  profile_completed_at: string | null;
+  slug: string | null;
+  public_profile_enabled: boolean;
+  show_starting_rate: boolean;
+  slug_edited: boolean;
+  profile_completion: ProfileCompletion;
 }
 
 export interface BrandProfileSelf {

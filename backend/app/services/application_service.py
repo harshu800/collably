@@ -21,7 +21,12 @@ from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign, CampaignStatus, CampaignType
 from app.models.creator_profile import CreatorProfile
 from app.models.user import User
-from app.services import audit_service, collaboration_service, notification_service
+from app.services import (
+    audit_service,
+    campaign_service,
+    collaboration_service,
+    notification_service,
+)
 
 NON_TERMINAL_STATES: frozenset[ApplicationStatus] = frozenset(
     {
@@ -152,6 +157,15 @@ async def submit(
             detail="Complete your creator profile before applying.",
         )
 
+    if not campaign_service.is_campaign_visible_to_creator(
+        early_access_until=campaign.early_access_until,
+        is_founding_creator=creator.is_founding_creator,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This campaign is currently in early access for Founding Creators.",
+        )
+
     if not creator_matches_campaign_type(creator, campaign):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -213,6 +227,14 @@ async def invite(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Campaign is not open to invitations.",
+        )
+    if not campaign_service.is_campaign_visible_to_creator(
+        early_access_until=campaign.early_access_until,
+        is_founding_creator=creator.is_founding_creator,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This campaign is currently in early access for Founding Creators.",
         )
 
     application = CampaignApplication(

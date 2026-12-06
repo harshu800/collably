@@ -7,6 +7,7 @@ import { formatDisplayText } from "@/lib/format-text";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { FoundingBadge } from "@/components/ui/FoundingBadge";
 
 function creatorInitials(name?: string | null) {
   return name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "C";
@@ -33,6 +34,9 @@ export function CreatorCard({ creator }: { creator: CreatorPublic }) {
           <h3 className="truncate font-display text-xl font-semibold text-ink">
             {name}
           </h3>
+          {creator.is_founding_creator && creator.founding_number ? (
+            <FoundingBadge number={creator.founding_number} size="sm" />
+          ) : null}
           <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
             <MapPin size={13} aria-hidden="true" />
             {[creator.city, creator.state].filter(Boolean).map(formatDisplayText).join(", ") || "Location not listed"}

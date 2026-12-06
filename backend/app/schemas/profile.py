@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from datetime import datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
@@ -77,6 +78,22 @@ class CreatorProfilePatch(_ForbidExtras):
     starting_rate_paise: Annotated[int, Field(ge=0, le=MONEY_MAX_PAISE)] | None = None
     portfolio_links: list[PortfolioLink] | None = Field(default=None, max_length=20)
     social_handles: list[SocialHandle] | None = Field(default=None, max_length=20)
+    public_profile_enabled: bool | None = None
+    show_starting_rate: bool | None = None
+
+
+class CreatorSlugPatch(_ForbidExtras):
+    slug: str = Field(
+        min_length=3,
+        max_length=120,
+        pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    )
+
+
+class CreatorProfileCompletionOut(BaseModel):
+    percent: int
+    missing_items: list[str]
+    is_complete: bool
 
 
 class CreatorProfileSelfOut(BaseModel):
@@ -101,6 +118,15 @@ class CreatorProfileSelfOut(BaseModel):
     portfolio_links: list[dict[str, Any]]
     social_handles: list[dict[str, Any]]
     is_onboarded: bool
+    is_founding_creator: bool
+    founding_number: int | None
+    founding_awarded_at: datetime | None
+    profile_completed_at: datetime | None
+    slug: str | None
+    public_profile_enabled: bool
+    show_starting_rate: bool
+    slug_edited: bool
+    profile_completion: CreatorProfileCompletionOut
 
 
 class CreatorPublicOut(BaseModel):
@@ -125,6 +151,9 @@ class CreatorPublicOut(BaseModel):
     # Social handles are included but the follower_count field is caller-reported;
     # see note on :class:`SocialHandle` above.
     social_handles: list[dict[str, Any]]
+    is_founding_creator: bool
+    founding_number: int | None
+    slug: str | None
 
 
 # ---------------------------------------------------------------------------

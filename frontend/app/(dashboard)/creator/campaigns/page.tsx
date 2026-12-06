@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Search } from "lucide-react";
-import { useCampaigns, usePublicBrand } from "@/lib/api/queries";
+import { useCampaigns, useMyProfile, usePublicBrand } from "@/lib/api/queries";
 import { publicFileUrl } from "@/lib/api/client";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
@@ -14,9 +14,11 @@ import { CampaignCard } from "@/components/ui/CampaignCard";
 
 function CampaignWithBrand({ campaign }: { campaign: NonNullable<ReturnType<typeof useCampaigns>["data"]>["items"][number] }) {
   const brand = usePublicBrand(campaign.brand_id);
+  const profile = useMyProfile().data?.creator;
   return (
     <CampaignCard
       campaign={campaign}
+      isFoundingCreator={Boolean(profile?.is_founding_creator)}
       brandName={brand.data?.company_name}
       brandImage={
         brand.data?.logo_file_id
@@ -28,6 +30,7 @@ function CampaignWithBrand({ campaign }: { campaign: NonNullable<ReturnType<type
 }
 
 export default function CreatorCampaignsPage() {
+  const profileQuery = useMyProfile();
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [campaignType, setCampaignType] = React.useState("");
@@ -108,6 +111,9 @@ export default function CreatorCampaignsPage() {
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           Explore open opportunities from brands looking for creators like you.
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          Founding Creators get eligible campaigns 48 hours early.
         </p>
       </header>
 
@@ -207,7 +213,9 @@ export default function CreatorCampaignsPage() {
           description={
             query.data?.items.length
               ? "Try a broader search or clear a filter to see more opportunities."
-              : "New briefs appear here as brands publish them. Check back soon or polish your profile while you wait."
+              : profileQuery.data?.creator?.is_founding_creator
+                ? "You'll get first access when brands post campaigns."
+                : "There are no open campaigns right now. You can polish your profile while you wait."
           }
           action={
             query.data?.items.length ? (

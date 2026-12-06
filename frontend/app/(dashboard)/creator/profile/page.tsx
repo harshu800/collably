@@ -13,13 +13,20 @@ import { ErrorState } from "@/components/states/ErrorState";
 import { EmptyState } from "@/components/states/EmptyState";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ProfileImageUpload } from "@/components/forms/ProfileImageUpload";
-import { useMyProfile, useUpdateProfile } from "@/lib/api/queries";
+import {
+  useMyProfile,
+  useUpdateProfile,
+  useUpdateProfileSlug,
+} from "@/lib/api/queries";
 import { useApi } from "@/lib/api/useApi";
 import { publicFileUrl } from "@/lib/api/client";
 import { normalizeSocialHandles } from "@/lib/profile-socials";
 import { formatINR, paiseFromRupees } from "@/lib/money";
 import { formatDisplayText } from "@/lib/format-text";
-import { ArrowUpRight, Play } from "lucide-react";
+import { FoundingBadge } from "@/components/ui/FoundingBadge";
+import { getProfileCompletion } from "@/lib/profile-completion";
+import { ProgressRing } from "@/components/ui/ProgressRing";
+import { ArrowUpRight, Check, Copy, Play } from "lucide-react";
 import type { CreatorProfileSelf } from "@/lib/api/types";
 
 function splitList(value: string): string[] {
@@ -54,6 +61,14 @@ function CreatorProfileEditor({
       ? ""
       : (profile.starting_rate_paise / 100).toFixed(2),
   );
+  const [publicProfileEnabled, setPublicProfileEnabled] = React.useState(
+    profile.public_profile_enabled,
+  );
+  const [publicProfileDirty, setPublicProfileDirty] = React.useState(false);
+  const [showStartingRate, setShowStartingRate] = React.useState(
+    profile.show_starting_rate,
+  );
+  const [showStartingRateDirty, setShowStartingRateDirty] = React.useState(false);
   const [portfolioLinks, setPortfolioLinks] = React.useState(
     profile.portfolio_links,
   );
@@ -105,6 +120,17 @@ function CreatorProfileEditor({
   const [error, setError] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState(false);
   const portfolioInput = React.useRef<HTMLInputElement>(null);
+  const draftCompletion = getProfileCompletion({
+    avatar_file_id: avatarFileId,
+    display_name: displayName,
+    bio,
+    niches: splitList(niches),
+    languages: splitList(languages),
+    social_handles: instagram.trim()
+      ? [{ platform: "Instagram", handle: instagram }]
+      : [],
+    portfolio_links: portfolioLinks,
+  });
 
   async function uploadPortfolioFile(file?: File) {
     if (!file) return;
@@ -181,6 +207,12 @@ function CreatorProfileEditor({
         does_influencer: doesInfluencer,
         starting_rate_paise:
           startingRate.trim() === "" ? null : paiseFromRupees(startingRate),
+        ...(publicProfileDirty
+          ? { public_profile_enabled: publicProfileEnabled }
+          : {}),
+        ...(showStartingRateDirty
+          ? { show_starting_rate: showStartingRate }
+          : {}),
         portfolio_links: portfolioLinks,
         social_handles: normalizeSocialHandles([
           ...otherSocials,
@@ -218,6 +250,21 @@ function CreatorProfileEditor({
 
   return (
     <form className="flex flex-col gap-6" onSubmit={save}>
+      <Card>
+        <CardContent className="flex items-center gap-4 p-5">
+          <ProgressRing value={draftCompletion.percent} size={68} strokeWidth={7} />
+          <div>
+            <p className="font-semibold text-ink">
+              Profile completion: {draftCompletion.percent}%
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              {draftCompletion.isComplete
+                ? "Your profile meets the Founding Creator completion checklist."
+                : `${draftCompletion.missingItems.length} details left before your profile is complete.`}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-semibold text-ink">Edit your profile</h1>
@@ -361,6 +408,48 @@ function CreatorProfileEditor({
               Both
             </label>
           </fieldset>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Public media kit</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <label className="flex items-start gap-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={publicProfileEnabled}
+              onChange={(event) => {
+                setPublicProfileEnabled(event.target.checked);
+                setPublicProfileDirty(true);
+              }}
+              className="mt-1 accent-rose-deep"
+            />
+            <span>
+              <span className="font-semibold">Make my media kit public</span>
+              <span className="mt-1 block text-xs leading-5 text-muted">
+                Private details like email, phone, and payout information are never shown.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={showStartingRate}
+              onChange={(event) => {
+                setShowStartingRate(event.target.checked);
+                setShowStartingRateDirty(true);
+              }}
+              className="mt-1 accent-rose-deep"
+            />
+            <span>
+              <span className="font-semibold">Show my starting rate publicly</span>
+              <span className="mt-1 block text-xs leading-5 text-muted">
+                Your rate is hidden from the public media kit unless you turn this on.
+              </span>
+            </span>
+          </label>
         </CardContent>
       </Card>
 
@@ -727,6 +816,30 @@ function CreatorMediaKit({
 
   return (
     <div className="flex flex-col gap-6">
+      <Card className="border-[#E8C994] bg-[linear-gradient(110deg,#FFF8E8_0%,#FDEBE7_100%)]">
+        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#71451E]">
+              Founding Creator program
+            </p>
+            <p className="mt-1 text-sm leading-6 text-ink">
+              {profile.is_founding_creator && profile.founding_number
+                ? `You are Founding Creator #${profile.founding_number}.`
+                : "Complete your profile to be considered for one of the first 100 spots."}
+            </p>
+          </div>
+          {profile.is_founding_creator && profile.founding_number ? (
+            <FoundingBadge number={profile.founding_number} size="md" />
+          ) : (
+            <Link
+              href="/creator/overview#founding-creator"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#E8C994] bg-white px-4 text-sm font-semibold text-[#71451E] hover:bg-[#FFF8E8]"
+            >
+              View Founding Creator status
+            </Link>
+          )}
+        </CardContent>
+      </Card>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-rose-deep">Your creator media kit</p>
@@ -735,17 +848,19 @@ function CreatorMediaKit({
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {profile.is_onboarded ? (
+          {profile.public_profile_enabled && profile.slug ? (
             <Link
-              href={`/creators/${profile.id}`}
+              href={`/c/${profile.slug}`}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:bg-cream"
             >
-              View public profile
+              View public media kit
             </Link>
           ) : null}
           <Button onClick={onEdit}>Edit profile</Button>
         </div>
       </header>
+
+      <MediaKitSharing profile={profile} />
 
       <Card className="overflow-hidden border-line shadow-soft">
         <div className="relative h-36 bg-[linear-gradient(115deg,#E8A7A0_0%,#F5D9D3_44%,#E9EEE6_100%)] sm:h-48">
@@ -761,6 +876,11 @@ function CreatorMediaKit({
           />
           <div className="min-w-0 flex-1 sm:pb-1">
             <h2 className="font-display text-3xl font-semibold text-ink">{name}</h2>
+            {profile.is_founding_creator && profile.founding_number ? (
+              <div className="mt-2">
+                <FoundingBadge number={profile.founding_number} size="md" />
+              </div>
+            ) : null}
             <p className="mt-1 text-sm text-muted">{location || "Add your location"}</p>
           </div>
           {maxFollowers != null ? (
@@ -883,6 +1003,123 @@ function CreatorMediaKit({
         </aside>
       </div>
     </div>
+  );
+}
+
+function MediaKitSharing({ profile }: { profile: CreatorProfileSelf }) {
+  const updateSlug = useUpdateProfileSlug();
+  const [slug, setSlug] = React.useState(profile.slug ?? "");
+  const [slugError, setSlugError] = React.useState<string | null>(null);
+  const [copied, setCopied] = React.useState(false);
+  const [origin, setOrigin] = React.useState("");
+  const isPublic = profile.public_profile_enabled && Boolean(profile.slug);
+  const publicUrl = origin && profile.slug ? `${origin}/c/${profile.slug}` : "";
+
+  React.useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  async function copyLink() {
+    if (!publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setSlugError("Could not copy the link. You can copy it from the field above.");
+    }
+  }
+
+  async function saveSlug(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSlugError(null);
+    const value = slug.trim().toLowerCase();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length < 3) {
+      setSlugError("Use 3–120 lowercase letters, numbers, and single hyphens.");
+      return;
+    }
+    try {
+      await updateSlug.mutateAsync(value);
+      setSlug(value);
+    } catch (error) {
+      setSlugError(
+        error instanceof Error ? error.message : "Could not update your media kit URL.",
+      );
+    }
+  }
+
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-5 sm:p-6">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-ink">
+            Share your media kit
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Share your public work, profile details, and creator links.
+          </p>
+        </div>
+        {profile.slug ? (
+          <div className="flex flex-col gap-3">
+            <label className="text-xs font-medium text-muted">
+              Media kit link
+              <input
+                readOnly
+                value={publicUrl}
+                className="mt-1 min-h-11 w-full rounded-xl border border-line bg-cream px-3 text-sm text-ink"
+                aria-label="Media kit link"
+              />
+            </label>
+            {isPublic ? (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={copyLink}>
+                  {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                  {copied ? "Copied" : "Copy link"}
+                </Button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`Check out my creator media kit on Collably: ${publicUrl}`)}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-ink hover:bg-cream"
+                >
+                  Share on WhatsApp
+                </a>
+              </div>
+            ) : (
+              <p className="text-sm text-muted">
+                Turn on your public media kit in Edit profile to enable sharing.
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">
+            Your shareable link will be available when your profile is complete.
+          </p>
+        )}
+        {profile.slug && !profile.slug_edited ? (
+          <form onSubmit={saveSlug} className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-end">
+            <label className="min-w-0 flex-1 text-xs font-medium text-muted">
+              Edit your URL once
+              <Input
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                minLength={3}
+                maxLength={120}
+                aria-label="Media kit URL slug"
+              />
+            </label>
+            <Button type="submit" variant="outline" disabled={updateSlug.isPending || slug === profile.slug}>
+              {updateSlug.isPending ? "Saving…" : "Save URL"}
+            </Button>
+          </form>
+        ) : profile.slug_edited ? (
+          <p className="border-t border-line pt-4 text-xs text-muted">
+            Your media kit URL has already been edited once.
+          </p>
+        ) : null}
+        {slugError ? <p role="alert" className="text-sm text-[#8F2935]">{slugError}</p> : null}
+      </CardContent>
+    </Card>
   );
 }
 

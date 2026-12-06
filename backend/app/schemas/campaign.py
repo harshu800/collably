@@ -80,6 +80,7 @@ class CampaignOut(BaseModel):
     disclosure_required: bool
     eligibility_filters: dict[str, Any]
     status: Literal["draft", "open", "closed", "archived"]
+    early_access_until: datetime | None
     created_at: datetime
     updated_at: datetime
 

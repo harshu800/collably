@@ -18,10 +18,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.constants import EARLY_ACCESS_HOURS, FOUNDING_LIMIT
 from app.core.config import get_settings
 from app.db.session import AsyncSessionLocal
 from app.models.brand_profile import BrandProfile
@@ -36,6 +38,11 @@ DEMO_CREATOR_EMAIL = "demo-creator@test.local"
 DEMO_BRAND_CLERK_ID = "demo_brand_clerk_id"
 DEMO_CREATOR_CLERK_ID = "demo_creator_clerk_id"
 DEMO_CAMPAIGN_TITLE = "Demo UGC — festive drop"
+FOUNDING_DEMO_CREATOR_CLERK_ID = "demo_founding_creator_clerk_id"
+FOUNDING_DEMO_CREATOR_EMAIL = "demo-founding-creator@test.local"
+NORMAL_DEMO_CREATOR_CLERK_ID = "demo_normal_creator_clerk_id"
+NORMAL_DEMO_CREATOR_EMAIL = "demo-normal-creator@test.local"
+FOUNDING_DEMO_CAMPAIGN_TITLE = "Demo Founding Creator early-access brief"
 
 
 # ---------------------------------------------------------------------------
@@ -235,6 +242,105 @@ async def _cmd_seed_demo() -> int:
     return 0
 
 
+async def _cmd_seed_founding_demo() -> int:
+    async with AsyncSessionLocal() as session:
+        brand_user, _ = await _get_or_create_user_by_clerk_id(
+            session,
+            clerk_user_id=DEMO_BRAND_CLERK_ID,
+            email=DEMO_BRAND_EMAIL,
+            role=UserRole.brand,
+        )
+        founding_user, _ = await _get_or_create_user_by_clerk_id(
+            session,
+            clerk_user_id=FOUNDING_DEMO_CREATOR_CLERK_ID,
+            email=FOUNDING_DEMO_CREATOR_EMAIL,
+            role=UserRole.creator,
+        )
+        normal_user, _ = await _get_or_create_user_by_clerk_id(
+            session,
+            clerk_user_id=NORMAL_DEMO_CREATOR_CLERK_ID,
+            email=NORMAL_DEMO_CREATOR_EMAIL,
+            role=UserRole.creator,
+        )
+        brand_profile = await _ensure_brand_profile(session, user=brand_user)
+        founder = await _ensure_creator_profile(session, user=founding_user)
+        normal = await _ensure_creator_profile(session, user=normal_user)
+
+        if founder.founding_number is None:
+            allocated = set(
+                (
+                    await session.execute(
+                        select(CreatorProfile.founding_number).where(
+                            CreatorProfile.founding_number.is_not(None)
+                        )
+                    )
+                ).scalars()
+            )
+            slot = next(
+                (number for number in range(1, FOUNDING_LIMIT + 1) if number not in allocated),
+                None,
+            )
+            if slot is None:
+                raise RuntimeError("All Founding Creator spots have been allocated.")
+            founder.founding_number = slot
+            founder.is_founding_creator = True
+            founder.founding_awarded_at = datetime.now(UTC)
+            founder.profile_completed_at = founder.profile_completed_at or datetime.now(UTC)
+            founder.slug = founder.slug or f"demo-founding-creator-{slot}"
+            founder.public_profile_enabled = True
+        normal.is_founding_creator = False
+        normal.founding_number = None
+
+        campaign = (
+            await session.execute(
+                select(Campaign).where(
+                    Campaign.brand_id == brand_profile.id,
+                    Campaign.title == FOUNDING_DEMO_CAMPAIGN_TITLE,
+                )
+            )
+        ).scalar_one_or_none()
+        if campaign is None:
+            campaign = Campaign(
+                brand_id=brand_profile.id,
+                title=FOUNDING_DEMO_CAMPAIGN_TITLE,
+                description="Development-only campaign for early-access testing.",
+                type=CampaignType.ugc,
+                niches=["beauty"],
+                platforms=["instagram"],
+                languages=["en"],
+                locations=["Mumbai"],
+                budget_paise=100_000,
+                currency="INR",
+                number_of_creators=1,
+                deliverable_spec=[
+                    {"kind": "file", "description": "Demo short-form video"}
+                ],
+                revision_limit=1,
+                usage_rights="Development demo only",
+                disclosure_required=True,
+                status=CampaignStatus.open,
+            )
+            session.add(campaign)
+        if campaign.status == CampaignStatus.open and campaign.early_access_until is None:
+            campaign.early_access_until = datetime.now(UTC) + timedelta(
+                hours=EARLY_ACCESS_HOURS
+            )
+        await session.flush()
+        await session.commit()
+
+    print("DEV-ONLY founding access demo seeded.")
+    print(
+        f"Founding creator: {FOUNDING_DEMO_CREATOR_EMAIL} "
+        f"clerk_user_id={FOUNDING_DEMO_CREATOR_CLERK_ID}"
+    )
+    print(
+        f"Normal creator: {NORMAL_DEMO_CREATOR_EMAIL} "
+        f"clerk_user_id={NORMAL_DEMO_CREATOR_CLERK_ID}"
+    )
+    print(f"Campaign: {FOUNDING_DEMO_CAMPAIGN_TITLE} (id={campaign.id})")
+    return 0
+
+
 async def _cmd_email_worker(
     *,
     poll_interval_seconds: float,
@@ -282,6 +388,13 @@ def main(argv: list[str] | None = None) -> int:
             "campaign. Idempotent."
         ),
     )
+    sub.add_parser(
+        "seed_founding_demo",
+        help=(
+            "DEV-ONLY: create founding/normal creator profiles and an early-access "
+            "campaign for visibility testing."
+        ),
+    )
     p_email_worker = sub.add_parser(
         "email_worker",
         help="Send queued notification emails and retry transient failures.",
@@ -306,6 +419,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "seed_demo":
         return asyncio.run(_cmd_seed_demo())
+
+    if args.command == "seed_founding_demo":
+        return asyncio.run(_cmd_seed_founding_demo())
 
     if args.command == "email_worker":
         return asyncio.run(

@@ -160,6 +160,8 @@ The identifier may be either the user's email or their Clerk user id. The comman
 
 `python -m app.cli seed_demo` creates a demo brand and demo creator keyed by placeholder Clerk ids (`demo_brand_clerk_id` and `demo_creator_clerk_id`). To actually sign in as these demo users, create matching Clerk accounts in your Clerk application and set each account's **external_id** to the corresponding placeholder (`demo_brand_clerk_id` / `demo_creator_clerk_id`). Without that step the demo rows exist in Postgres but no Clerk user maps to them.
 
+`python -m app.cli seed_founding_demo` is a development-only fixture for testing Founding Creator campaign visibility. It adds a Founding Creator, a normal creator, and an open campaign with an early-access window. Create matching Clerk users using the printed placeholder ids if you need to sign in as either creator.
+
 ## Running the tests
 
 Backend tests run against a dedicated database (`marketplace_test`) and run `alembic upgrade head` once per session, so Postgres must be up (`docker compose up -d postgres`). `backend/tests/conftest.py` sets `TESTING_BYPASS_CLERK=true` plus an ephemeral `TESTING_CLERK_LOCAL_SECRET` before importing `app.*`, which switches the Clerk verifier to a local HS256 shim for the test suite only. **Never set `TESTING_BYPASS_CLERK` when `ENV=prod`** — the production startup check refuses to boot if it is truthy.

@@ -27,6 +27,7 @@ def _subject_for(type_: str, payload: dict[str, Any]) -> str:
         "application.rejected": "Update on your application",
         "application.withdrawn": "A creator withdrew their application",
         "application.shortlisted": "You were shortlisted",
+        "campaign.founding_access": "Early access: a brand posted a campaign",
         "agreement.signed": "Agreement signed",
         "agreement.new_version": "A new agreement version was proposed",
         "funding.initiated": "Funding initiated",

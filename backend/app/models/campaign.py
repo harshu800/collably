@@ -97,6 +97,10 @@ class Campaign(Base, TimestampMixin):
     usage_rights: Mapped[str | None] = mapped_column(Text, nullable=True)
     disclosure_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     eligibility_filters: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    early_access_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     status: Mapped[CampaignStatus] = mapped_column(
         SAEnum(
             CampaignStatus,

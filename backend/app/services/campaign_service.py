@@ -8,17 +8,21 @@ is a special case — it is non-material but may only move upward.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from fastapi import HTTPException, status
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.constants import EARLY_ACCESS_HOURS
 from app.core.errors import CampaignLocked
 from app.models.application import CampaignApplication
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign, CampaignStatus, CampaignType
+from app.models.creator_profile import CreatorProfile
 from app.models.user import User
+from app.services import notification_service
 
 # Fields that CANNOT be changed once an application exists for the campaign.
 MATERIAL_FIELDS: frozenset[str] = frozenset(
@@ -88,10 +92,96 @@ async def create(
         disclosure_required=bool(data.get("disclosure_required", True)),
         eligibility_filters=dict(data.get("eligibility_filters") or {}),
         status=CampaignStatus(status_value),
+        early_access_until=(
+            datetime.now(UTC) + timedelta(hours=EARLY_ACCESS_HOURS)
+            if status_value == CampaignStatus.open.value
+            else None
+        ),
     )
     session.add(campaign)
     await session.flush()
+    if campaign.status == CampaignStatus.open:
+        await notify_founding_creators_of_campaign(session, campaign.id)
     return campaign
+
+
+async def notify_founding_creators_of_campaign(
+    session: AsyncSession,
+    campaign_id: uuid.UUID,
+) -> None:
+    """Notify founding creators using the existing notification/email outbox."""
+
+    campaign = await session.get(Campaign, campaign_id)
+    if campaign is None:
+        raise ValueError(f"Campaign {campaign_id} does not exist.")
+    recipients = (
+        await session.execute(
+            select(User)
+            .join(CreatorProfile, CreatorProfile.user_id == User.id)
+            .where(CreatorProfile.is_founding_creator.is_(True))
+        )
+    ).scalars().all()
+    for recipient in recipients:
+        await notification_service.write_for_user(
+            session,
+            user=recipient,
+            type_="campaign.founding_access",
+            payload={
+                "campaign_id": str(campaign.id),
+                "campaign_title": campaign.title,
+            },
+        )
+
+
+async def publish(
+    session: AsyncSession,
+    *,
+    campaign: Campaign,
+) -> Campaign:
+    if campaign.status == CampaignStatus.open:
+        return campaign
+    if campaign.status != CampaignStatus.draft:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only draft campaigns can be published.",
+        )
+    campaign.status = CampaignStatus.open
+    campaign.early_access_until = datetime.now(UTC) + timedelta(
+        hours=EARLY_ACCESS_HOURS
+    )
+    await session.flush()
+    await notify_founding_creators_of_campaign(session, campaign.id)
+    return campaign
+
+
+def is_campaign_visible_to_creator(
+    *,
+    early_access_until: datetime | None,
+    is_founding_creator: bool,
+    now: datetime | None = None,
+) -> bool:
+    """Apply the early-access rule using an explicit clock for testability."""
+
+    return (
+        early_access_until is None
+        or early_access_until <= (now or datetime.now(UTC))
+        or is_founding_creator
+    )
+
+
+def early_access_listing_filter(
+    *,
+    is_founding_creator: bool,
+    now: datetime | None = None,
+):
+    """SQL filter that excludes current early-access campaigns from non-founders."""
+
+    if is_founding_creator:
+        return None
+    return or_(
+        Campaign.early_access_until.is_(None),
+        Campaign.early_access_until <= (now or datetime.now(UTC)),
+    )
 
 
 async def get_by_id(

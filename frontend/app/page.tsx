@@ -31,6 +31,7 @@ import { useCampaigns, useCreators, usePublicBrand } from "@/lib/api/queries";
 import type { Campaign, CreatorPublic } from "@/lib/api/types";
 import { publicFileUrl } from "@/lib/api/client";
 import { formatINR } from "@/lib/money";
+import { FoundingSpotsNote } from "@/components/ui/FoundingSpotsNote";
 
 const steps = [
   {
@@ -531,6 +532,9 @@ export default function LandingPage() {
             >
               Explore creators
             </Link>
+          </div>
+          <div className="mt-4">
+            <FoundingSpotsNote />
           </div>
           <p className="mt-6 max-w-xl text-sm leading-6 text-slate-600">
             Clear collaboration terms <span className="px-1 text-[#9A7AC7]">Â·</span>

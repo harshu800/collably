@@ -2,16 +2,18 @@
 
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_user, require_role
+from app.core.deps import get_current_user, get_optional_current_user, require_role
 from app.db.session import get_db
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign, CampaignStatus, CampaignType
+from app.models.creator_profile import CreatorProfile
 from app.models.user import User, UserRole
 from app.schemas.campaign import (
     CampaignCreateIn,
@@ -76,6 +78,18 @@ async def create_campaign(
     return _to_out(campaign)
 
 
+@router.post("/{campaign_id}/publish", response_model=CampaignOut)
+async def publish_campaign(
+    campaign_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CampaignOut:
+    campaign = await _load_owned_campaign(db, campaign_id=campaign_id, user=user)
+    campaign = await campaign_service.publish(db, campaign=campaign)
+    await db.commit()
+    return _to_out(campaign)
+
+
 @router.get("", response_model=CampaignListOut)
 async def list_campaigns(
     niche: Annotated[str | None, Query(max_length=50)] = None,
@@ -89,9 +103,44 @@ async def list_campaigns(
     budget_max: Annotated[int | None, Query(ge=0, le=10**10)] = None,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    user: User | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CampaignListOut:
     conditions = [Campaign.status == CampaignStatus.open]
+    now = datetime.now(UTC)
+    if user is not None and user.role == UserRole.admin:
+        pass
+    elif user is not None and user.role == UserRole.brand:
+        brand = (
+            await db.execute(select(BrandProfile).where(BrandProfile.user_id == user.id))
+        ).scalar_one_or_none()
+        if brand is None:
+            conditions.append(
+                or_(
+                    Campaign.early_access_until.is_(None),
+                    Campaign.early_access_until <= now,
+                )
+            )
+        else:
+            conditions.append(
+                or_(
+                    Campaign.early_access_until.is_(None),
+                    Campaign.early_access_until <= now,
+                    Campaign.brand_id == brand.id,
+                )
+            )
+    else:
+        creator = (
+            await db.execute(
+                select(CreatorProfile).where(CreatorProfile.user_id == user.id)
+            )
+        ).scalar_one_or_none() if user is not None else None
+        access_filter = campaign_service.early_access_listing_filter(
+            is_founding_creator=bool(creator and creator.is_founding_creator),
+            now=now,
+        )
+        if access_filter is not None:
+            conditions.append(access_filter)
     if niche:
         conditions.append(Campaign.niches.any(niche))
     if type:
@@ -136,6 +185,7 @@ async def list_campaigns(
 @router.get("/{campaign_id}", response_model=CampaignOut)
 async def get_campaign(
     campaign_id: uuid.UUID,
+    user: User | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CampaignOut:
     campaign = await campaign_service.get_by_id(db, campaign_id)
@@ -144,6 +194,44 @@ async def get_campaign(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Campaign not found.",
         )
+    if campaign.early_access_until and campaign.early_access_until > datetime.now(UTC):
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Campaign not found.",
+            )
+        if user.role == UserRole.creator:
+            creator = (
+                await db.execute(
+                    select(CreatorProfile).where(CreatorProfile.user_id == user.id)
+                )
+            ).scalar_one_or_none()
+            if not campaign_service.is_campaign_visible_to_creator(
+                early_access_until=campaign.early_access_until,
+                is_founding_creator=bool(
+                    creator and creator.is_founding_creator
+                ),
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Campaign not found.",
+                )
+        elif user.role == UserRole.brand:
+            brand = (
+                await db.execute(
+                    select(BrandProfile).where(BrandProfile.user_id == user.id)
+                )
+            ).scalar_one_or_none()
+            if brand is None or brand.id != campaign.brand_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Campaign not found.",
+                )
+        elif user.role != UserRole.admin:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Campaign not found.",
+            )
     return _to_out(campaign)
 
 

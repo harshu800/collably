@@ -19,11 +19,13 @@ from app.schemas.profile import (
     BrandProfileSelfOut,
     CreatorProfilePatch,
     CreatorProfileSelfOut,
+    CreatorSlugPatch,
     MeProfileOut,
     OnboardingResult,
 )
 from app.schemas.user import MeOut, RoleSelectionIn
 from app.services import profile_service, user_service
+from app.services.profile_completion import get_profile_completion
 
 router = APIRouter(tags=["users"])
 
@@ -108,7 +110,12 @@ async def _validate_brand_file_references(
 
 
 def _creator_self(profile) -> CreatorProfileSelfOut:  # noqa: ANN001
-    return CreatorProfileSelfOut.model_validate(profile)
+    return CreatorProfileSelfOut.model_validate(
+        {
+            **profile.__dict__,
+            "profile_completion": get_profile_completion(profile),
+        }
+    )
 
 
 def _brand_self(profile) -> BrandProfileSelfOut:  # noqa: ANN001
@@ -241,3 +248,28 @@ async def complete_onboarding(
     is_onboarded, missing = await profile_service.complete_onboarding(db, user=user)
     await db.commit()
     return OnboardingResult(is_onboarded=is_onboarded, missing_fields=missing)
+
+
+@router.patch("/me/profile/slug", response_model=CreatorProfileSelfOut)
+async def patch_my_profile_slug(
+    body: CreatorSlugPatch,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CreatorProfileSelfOut:
+    if user.role != UserRole.creator:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only creator accounts can edit a creator media kit URL.",
+        )
+    try:
+        profile = await profile_service.update_creator_slug(
+            db, user=user, slug=body.slug
+        )
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    await db.commit()
+    return _creator_self(profile)

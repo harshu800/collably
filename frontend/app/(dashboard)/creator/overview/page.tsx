@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -18,6 +19,7 @@ import {
   useMyApplications,
   useMyProfile,
   usePublicBrand,
+  useFoundingSpots,
 } from "@/lib/api/queries";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/states/LoadingState";
@@ -27,17 +29,22 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { CampaignCard } from "@/components/ui/CampaignCard";
 import { ProgressRing } from "@/components/ui/ProgressRing";
+import { FoundingBadge } from "@/components/ui/FoundingBadge";
+import { useToast } from "@/components/ui/toast";
 import { StatTile } from "@/components/ui/StatTile";
 import { publicFileUrl } from "@/lib/api/client";
 import { formatINR } from "@/lib/money";
 import { formatDisplayText } from "@/lib/format-text";
 import type { Campaign } from "@/lib/api/types";
+import { getProfileCompletion } from "@/lib/profile-completion";
 
 function CampaignPreview({ campaign }: { campaign: Campaign }) {
   const brand = usePublicBrand(campaign.brand_id);
+  const profile = useMyProfile().data?.creator;
   return (
     <CampaignCard
       campaign={campaign}
+      isFoundingCreator={Boolean(profile?.is_founding_creator)}
       brandName={brand.data?.company_name}
       brandImage={
         brand.data?.logo_file_id ? publicFileUrl(brand.data.logo_file_id) : null
@@ -58,6 +65,21 @@ export default function CreatorOverviewPage() {
   const collabsQuery = useCollaborations();
   const appsQuery = useMyApplications();
   const campaignsQuery = useCampaigns({ page: 1, page_size: 4 });
+  const foundingSpotsQuery = useFoundingSpots();
+  const { push } = useToast();
+
+  React.useEffect(() => {
+    const profile = profileQuery.data?.creator;
+    if (!profile?.is_founding_creator || !profile.founding_number) return;
+    const toastKey = `collably-founding-toast-${profile.id}`;
+    if (window.localStorage.getItem(toastKey)) return;
+    window.localStorage.setItem(toastKey, "shown");
+    push({
+      title: `You're Founding Creator #${profile.founding_number}`,
+      description: "You’ll get early access when brands join.",
+      tone: "success",
+    });
+  }, [profileQuery.data?.creator, push]);
 
   if (
     profileQuery.isLoading ||
@@ -102,14 +124,16 @@ export default function CreatorOverviewPage() {
   const campaigns = (campaignsQuery.data?.items ?? []).filter(
     (item) => item.status === "open",
   );
+  const completion = getProfileCompletion(profile);
   const checks = [
-    { label: "Add a profile photo", complete: Boolean(profile.avatar_file_id), href: "/creator/profile", icon: Camera },
-    { label: "Add a portfolio link", complete: profile.portfolio_links.length > 0, href: "/creator/profile", icon: ImagePlus },
-    { label: "Set your starting rate", complete: profile.starting_rate_paise != null, href: "/creator/profile", icon: CircleDollarSign },
+    { label: "Add a profile photo", icon: Camera },
+    { label: "Add your display name", icon: Camera },
+    { label: "Add a short bio", icon: Camera },
+    { label: "Choose at least one niche", icon: Sparkles },
+    { label: "Choose at least one language", icon: Sparkles },
+    { label: "Add your Instagram handle", icon: Camera },
+    { label: "Add at least one portfolio link", icon: ImagePlus },
   ];
-  const completion = Math.round(
-    (checks.filter((item) => item.complete).length / checks.length) * 100,
-  );
   const firstName =
     formatDisplayText(profile.display_name).trim().split(/\s+/)[0] || "Creator";
   const location = [profile.city, profile.state].filter(Boolean).join(", ");
@@ -132,8 +156,13 @@ export default function CreatorOverviewPage() {
                 Hey {firstName} <span aria-hidden="true">👋</span>
               </h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
-                Your next beauty collab could be just around the corner.
+                Build your profile and explore opportunities as brands join.
               </p>
+              {profile.is_founding_creator && profile.founding_number ? (
+                <div className="mt-3">
+                  <FoundingBadge number={profile.founding_number} size="md" />
+                </div>
+              ) : null}
               {location ? (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted">
                   <MapPin size={14} aria-hidden="true" /> {location}
@@ -150,34 +179,49 @@ export default function CreatorOverviewPage() {
         </div>
       </header>
 
-      <section aria-labelledby="profile-completion-title">
+      {!profile.is_founding_creator ? (
+      <section id="founding-creator" aria-labelledby="profile-completion-title">
         <Card className="overflow-hidden border-line bg-white shadow-soft">
           <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-6">
-            <ProgressRing value={completion} size={86} strokeWidth={8} />
+            {foundingSpotsQuery.data?.spots_left !== 0 ? (
+              <ProgressRing value={completion.percent} size={86} strokeWidth={8} />
+            ) : null}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="profile-completion-title" className="font-display text-xl font-semibold text-ink">
-                  A little more glow-up for your profile
+                  {foundingSpotsQuery.data?.spots_left === 0
+                    ? "Founding spots are full"
+                    : `Founding spots left: ${foundingSpotsQuery.data?.spots_left ?? "—"}/${foundingSpotsQuery.data?.limit ?? 100}. Complete your profile to claim yours`}
                 </h2>
-                <span className="text-xs font-medium text-muted">{completion}% complete</span>
+                {foundingSpotsQuery.data?.spots_left !== 0 ? (
+                  <span className="text-xs font-medium text-muted">{completion.percent}% complete</span>
+                ) : null}
               </div>
+              {foundingSpotsQuery.data?.spots_left !== 0 ? (
+              <>
               <p className="mt-1 text-sm leading-6 text-muted">
-                Small details help brands picture working with you.
+                Complete the items below to be considered for a Founding Creator spot.
               </p>
-              <ul className="mt-4 grid gap-2 sm:grid-cols-3">
-                {checks.map(({ label, complete, href, icon: Icon }) => (
+              <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                {checks.filter(({ label }) => completion.missingItems.some((item) => item === label)).map(({ label, icon: Icon }) => (
                   <li key={label}>
                     <Link
-                      href={href}
+                      href="/creator/profile"
                       className="flex min-h-11 items-center gap-2 rounded-xl bg-cream px-3 text-xs font-medium text-ink-soft transition-colors hover:bg-rose-wash"
                     >
-                      <Icon size={15} className={complete ? "text-sage" : "text-rose-deep"} aria-hidden="true" />
-                      <span className={complete ? "line-through decoration-muted" : ""}>{label}</span>
-                      {complete ? <span className="sr-only">complete</span> : null}
+                      <Icon size={15} className="text-rose-deep" aria-hidden="true" />
+                      <span>{label}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
+              </>
+              ) : null}
+              {foundingSpotsQuery.isError ? (
+                <p role="status" className="mt-2 text-sm text-muted">
+                  Founding spot availability is temporarily unavailable.
+                </p>
+              ) : null}
             </div>
             <Link
               href="/creator/profile"
@@ -188,6 +232,7 @@ export default function CreatorOverviewPage() {
           </CardContent>
         </Card>
       </section>
+      ) : null}
 
       <section aria-label="Your creator activity">
         <div className="dashboard-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -224,8 +269,12 @@ export default function CreatorOverviewPage() {
           </div>
         ) : (
           <EmptyState
-            title="No campaigns are open right now"
-            description="New beauty and lifestyle briefs are added regularly. Come back soon, or complete your media kit in the meantime."
+            title={profile.is_founding_creator ? "No campaigns are open right now" : "No campaigns are open right now"}
+            description={
+              profile.is_founding_creator
+                ? "You'll get first access when brands post campaigns."
+                : "There are no open campaigns right now. You can polish your profile while you wait."
+            }
             action={
               <Link href="/creator/profile" className="inline-flex min-h-11 items-center rounded-xl bg-rose-deep px-4 text-sm font-semibold text-white">
                 Polish your profile

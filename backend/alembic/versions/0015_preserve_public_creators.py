@@ -1,6 +1,6 @@
 """preserve visibility for creators who were already public
 
-Revision ID: 0015_preserve_existing_public_creators
+Revision ID: 0015_preserve_public_creators
 Revises: 0014_founding_creator_fields
 Create Date: 2026-12-07 10:50:00.000000
 """
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0015_preserve_existing_public_creators"
+revision: str = "0015_preserve_public_creators"
 down_revision: str | None = "0014_founding_creator_fields"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

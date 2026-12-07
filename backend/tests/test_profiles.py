@@ -115,12 +115,27 @@ async def test_public_creator_detail_strips_contact_email(
     creator_user: dict,
 ) -> None:
     headers = creator_user["auth_header"]
+    uploaded = await client.post(
+        "/api/v1/files/profile-image",
+        files={"file": ("creator.jpg", _jpeg_bytes(), "image/jpeg")},
+        headers=headers,
+    )
+    assert uploaded.status_code == 201, uploaded.text
     patch_body = {
+        "avatar_file_id": uploaded.json()["id"],
         "display_name": "Public Creator",
-        "bio": "hi",
+        "bio": "UGC creator with skincare portfolio samples.",
         "city": "Bengaluru",
         "state": "Karnataka",
         "does_ugc": True,
+        "niches": ["skincare"],
+        "languages": ["English"],
+        "social_handles": [
+            {"platform": "Instagram", "handle": "@publiccreator"}
+        ],
+        "portfolio_links": [
+            {"label": "Portfolio", "url": "https://example.com/publiccreator"}
+        ],
     }
     r = await client.patch("/api/v1/me/profile", json=patch_body, headers=headers)
     assert r.status_code == 200

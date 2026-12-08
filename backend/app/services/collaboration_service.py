@@ -1,10 +1,5 @@
 """Collaboration service — single writer for collaboration state transitions.
 
-:func:`create_from_application` is called from
-:func:`app.services.application_service.accept` inside the same transaction
-and is the ONLY path that inserts a Collaboration (plus its initial
-AgreementVersion row).
-
 Every ``mark_*`` helper performs its transition under a ``FOR UPDATE`` lock
 and raises :class:`InvalidStateTransition` on an illegal source state.
 """
@@ -19,71 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import InvalidStateTransition, WorkNotUnlocked
 from app.models.agreement import AgreementVersion
-from app.models.application import CampaignApplication
-from app.models.campaign import Campaign
 from app.models.collaboration import (
     Collaboration,
     CollaborationStatus,
     FundingStatus,
 )
-
-# ---------------------------------------------------------------------------
-# Creation
-# ---------------------------------------------------------------------------
-
-
-async def create_from_application(
-    session: AsyncSession,
-    application: CampaignApplication,
-) -> uuid.UUID:
-    """Insert a Collaboration + its initial AgreementVersion (version_number=1).
-
-    Called from :func:`application_service.accept` once an application has
-    just been flipped to ``accepted`` under the campaign's ``FOR UPDATE``
-    lock. Returns the new collaboration id.
-    """
-
-    campaign = await session.get(Campaign, application.campaign_id)
-    assert campaign is not None, "application.campaign_id must reference an existing campaign"
-
-    price_paise = (
-        application.proposed_price_paise
-        if application.proposed_price_paise is not None
-        else campaign.budget_paise
-    )
-
-    collaboration = Collaboration(
-        campaign_id=campaign.id,
-        application_id=application.id,
-        brand_id=campaign.brand_id,
-        creator_id=application.creator_id,
-        status=CollaborationStatus.pending_agreement,
-        price_paise=price_paise,
-        currency="INR",
-        funding_status=FundingStatus.not_funded,
-    )
-    session.add(collaboration)
-    await session.flush()
-
-    # Initial agreement is version 1. Fields are copied from the campaign per
-    # design §5.
-    agreement = AgreementVersion(
-        collaboration_id=collaboration.id,
-        version_number=1,
-        scope=campaign.description,
-        deliverable_spec=list(campaign.deliverable_spec or []),
-        price_paise=price_paise,
-        currency="INR",
-        deadline=campaign.submission_deadline,
-        revision_limit=campaign.revision_limit,
-        usage_rights=campaign.usage_rights,
-        disclosure_required=campaign.disclosure_required,
-    )
-    session.add(agreement)
-    await session.flush()
-
-    return collaboration.id
-
 
 # ---------------------------------------------------------------------------
 # Lookups

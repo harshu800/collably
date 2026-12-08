@@ -21,13 +21,6 @@ def _subject_for(type_: str, payload: dict[str, Any]) -> str:
     """Short, honest subject line. Avoids hype or false promises."""
 
     friendly = {
-        "application.submitted": "A creator applied to your campaign",
-        "application.invited": "You have been invited to a campaign",
-        "application.accepted": "Your application was accepted",
-        "application.rejected": "Update on your application",
-        "application.withdrawn": "A creator withdrew their application",
-        "application.shortlisted": "You were shortlisted",
-        "campaign.founding_access": "Early access: a brand posted a campaign",
         "agreement.signed": "Agreement signed",
         "agreement.new_version": "A new agreement version was proposed",
         "funding.initiated": "Funding initiated",
@@ -43,7 +36,6 @@ def _subject_for(type_: str, payload: dict[str, Any]) -> str:
         "dispute.opened": "A dispute was opened",
         "dispute.resolved": "A dispute was resolved",
         "admin.account_deactivated": "Your account was restricted",
-        "admin.campaign_archived": "A campaign was archived by an admin",
     }
     base = friendly.get(type_, type_.replace(".", " ").title())
     collab = payload.get("collaboration_id")

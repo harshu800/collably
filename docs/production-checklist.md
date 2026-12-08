@@ -199,9 +199,9 @@ Use this checklist before launching Collably to production. Each section groups 
 ## Pre-Launch End-to-End Test
 
 - [ ] **Full collaboration flow (mock payments)**
-  - Brand creates campaign
-  - Creator applies to campaign
-  - Brand approves application → collab created
+  - Brand discovers a creator
+  - Brand starts a collaboration
+  - Parties agree on scope and terms
   - Collab progresses through deliverables (submit → approve)
   - Mock payment triggered (via `POST /api/v1/mock-payments/trigger`)
   - Payment status updates to `succeeded`
@@ -215,7 +215,6 @@ Use this checklist before launching Collably to production. Each section groups 
 
 - [ ] **File upload flow**
   - Upload profile picture (creators)
-  - Upload campaign brief (brands)
   - Upload deliverable (creators)
   - Verify signed download URL works (`GET /api/v1/files/:id/download`)
 

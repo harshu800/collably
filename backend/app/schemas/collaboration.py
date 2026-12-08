@@ -13,8 +13,6 @@ class CollaborationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    campaign_id: uuid.UUID
-    application_id: uuid.UUID
     brand_id: uuid.UUID
     creator_id: uuid.UUID
     status: Literal[

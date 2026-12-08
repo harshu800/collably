@@ -55,18 +55,6 @@ class WorkNotUnlocked(DomainError):
     message = "Collaboration is not ready for this action."
 
 
-class SlotLimitReached(DomainError):
-    status_code = 409
-    error_code = "slot_limit_reached"
-    message = "The campaign has already filled every creator slot."
-
-
-class CampaignLocked(DomainError):
-    status_code = 409
-    error_code = "campaign_locked"
-    message = "Material campaign fields cannot be changed after an application exists."
-
-
 class RevisionLimitReached(DomainError):
     status_code = 409
     error_code = "revision_limit_reached"

@@ -1,4 +1,4 @@
-"""Report model — a user flags another user or a campaign for admin review."""
+"""Report model — a user flags another user for admin review."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from app.db.base import Base, TimestampMixin
 
 class ReportTargetType(str, enum.Enum):
     user = "user"
-    campaign = "campaign"
 
 
 class ReportStatus(str, enum.Enum):

@@ -2,7 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 // Dashboard route groups `(dashboard)` resolve to the top-level creator/brand/admin
 // URL prefixes at runtime, so we protect those plus /onboarding. Everything else
-// (/, /how-it-works, /pricing, /faq, /terms, /privacy, /creators/**, /campaigns/**,
+// (/, /how-it-works, /pricing, /faq, /terms, /privacy, /creators/**,
 // /sign-in/**, /sign-up/**) is public.
 const isProtectedRoute = createRouteMatcher([
   "/creator(.*)",

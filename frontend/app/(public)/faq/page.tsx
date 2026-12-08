@@ -14,7 +14,7 @@ export default function FaqPage() {
     },
     {
       q: "Can I pick who I collaborate with?",
-      a: "Yes. Brands can invite creators directly; creators choose which campaigns to apply to.",
+      a: "Yes. Brands and creators can discover one another and start a collaboration directly.",
     },
     {
       q: "Who holds the funds between funding and payout?",

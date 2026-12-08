@@ -5,9 +5,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     admin,
     agreements,
-    applications,
     brands,
-    campaigns,
     clerk_webhook,
     collaborations,
     creators,
@@ -31,8 +29,6 @@ api_router.include_router(creators.router)
 api_router.include_router(brands.router)
 api_router.include_router(files.router)
 api_router.include_router(founding.router)
-api_router.include_router(campaigns.router)
-api_router.include_router(applications.router)
 api_router.include_router(collaborations.router)
 api_router.include_router(agreements.router)
 api_router.include_router(deliverables.router)

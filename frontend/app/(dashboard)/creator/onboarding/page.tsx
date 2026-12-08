@@ -319,7 +319,7 @@ export default function CreatorOnboardingPage() {
           Let’s make your work discoverable.
         </h1>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[#747A70]">
-          A few details help brands find the right creator for their campaigns.
+          A few details help brands find the right creator for collaborations.
           Your progress saves as you go.
         </p>
       </header>

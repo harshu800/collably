@@ -19,13 +19,13 @@ export default function BrandPaymentsPage() {
     return (
       <EmptyState
         title="Your payment activity will appear here"
-        description="Campaign funding and creator payout statuses are tracked once a collaboration is underway."
+        description="Creator payout statuses are tracked once a collaboration is underway."
         action={
           <Link
-            href="/brand/campaigns"
+            href="/brand/collaborations"
             className="inline-flex min-h-11 items-center rounded-xl bg-rose-deep px-4 text-sm font-semibold text-white hover:bg-[#a44754]"
           >
-            View campaigns
+            View collaborations
           </Link>
         }
       />
@@ -40,7 +40,7 @@ export default function BrandPaymentsPage() {
           Payments
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Track campaign funding and payout progress for your collaborations.
+          Track funding and payout progress for your collaborations.
         </p>
       </header>
       <ul className="grid gap-4 md:grid-cols-2">

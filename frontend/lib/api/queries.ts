@@ -11,11 +11,8 @@ import { useApi } from "./useApi";
 import type {
   AdminUser,
   Agreement,
-  Application,
   AuditLog,
   BrandPublic,
-  Campaign,
-  CampaignList,
   Collaboration,
   CreatorProfileSelf,
   CreatorList,
@@ -39,10 +36,6 @@ export const qk = {
   creators: (q: Record<string, unknown>) => ["creators", q] as const,
   creator: (id: string) => ["creators", id] as const,
   brand: (id: string) => ["brands", id] as const,
-  campaigns: (q: Record<string, unknown>) => ["campaigns", q] as const,
-  campaign: (id: string) => ["campaigns", id] as const,
-  campaignApps: (id: string) => ["campaigns", id, "applications"] as const,
-  myApplications: ["me", "applications"] as const,
   collaborations: ["collaborations"] as const,
   collaboration: (id: string) => ["collaborations", id] as const,
   agreement: (collabId: string) => ["collaborations", collabId, "agreement"] as const,
@@ -55,7 +48,6 @@ export const qk = {
   notifications: ["me", "notifications"] as const,
   foundingSpots: ["founding", "spots-left"] as const,
   adminUsers: ["admin", "users"] as const,
-  adminCampaigns: ["admin", "campaigns"] as const,
   adminCollaborations: ["admin", "collaborations"] as const,
   adminReports: ["admin", "reports"] as const,
   adminDisputes: ["admin", "disputes"] as const,
@@ -117,7 +109,6 @@ export function useCreators(
     content_type?: string;
     language?: string;
     location?: string;
-    campaign_type_capability?: "ugc" | "influencer" | "hybrid";
     page?: number;
     page_size?: number;
   } = {},
@@ -147,126 +138,6 @@ export function usePublicBrand(id: string) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Campaigns
-// ---------------------------------------------------------------------------
-
-export function useCampaigns(
-  query: {
-    niche?: string;
-    type?: string;
-    language?: string;
-    location?: string;
-    budget_min?: number;
-    budget_max?: number;
-    page?: number;
-    page_size?: number;
-  } = {},
-) {
-  const api = useApi();
-  return useQuery<CampaignList>({
-    queryKey: qk.campaigns(query),
-    queryFn: () => api.get<CampaignList>("/campaigns", { query }),
-  });
-}
-
-export function useCampaign(id: string) {
-  const api = useApi();
-  return useQuery<Campaign>({
-    queryKey: qk.campaign(id),
-    queryFn: () => api.get<Campaign>(`/campaigns/${id}`),
-    enabled: Boolean(id),
-  });
-}
-
-export function useCreateCampaign() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      api.post<Campaign>("/campaigns", { body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Applications
-// ---------------------------------------------------------------------------
-
-export function useCampaignApplications(campaignId: string) {
-  const api = useApi();
-  return useQuery<Application[]>({
-    queryKey: qk.campaignApps(campaignId),
-    queryFn: () =>
-      api.get<Application[]>(`/campaigns/${campaignId}/applications`),
-    enabled: Boolean(campaignId),
-  });
-}
-
-export function useCampaignApplicationsForCampaigns(campaignIds: string[]) {
-  const api = useApi();
-  return useQueries({
-    queries: campaignIds.map((campaignId) => ({
-      queryKey: qk.campaignApps(campaignId),
-      queryFn: () =>
-        api.get<Application[]>(`/campaigns/${campaignId}/applications`),
-      enabled: Boolean(campaignId),
-    })),
-  });
-}
-
-export function useMyApplications() {
-  const api = useApi();
-  return useQuery<Application[]>({
-    queryKey: qk.myApplications,
-    queryFn: () => api.get<Application[]>("/me/applications"),
-  });
-}
-
-export function useAcceptApplication() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (applicationId: string) =>
-      api.post<{ application: Application; collaboration_id: string }>(
-        `/applications/${applicationId}/accept`,
-      ),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["campaigns"] });
-      qc.invalidateQueries({ queryKey: qk.collaborations });
-    },
-  });
-}
-
-export function useRejectApplication() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (applicationId: string) =>
-      api.post<Application>(`/applications/${applicationId}/reject`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
-  });
-}
-
-export function useWithdrawApplication() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (applicationId: string) =>
-      api.post<Application>(`/applications/${applicationId}/withdraw`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.myApplications }),
-  });
-}
-
-export function useSubmitApplication(campaignId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      api.post<Application>(`/campaigns/${campaignId}/applications`, { body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.myApplications }),
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Collaborations
@@ -509,14 +380,6 @@ export function useAdminUsers() {
   });
 }
 
-export function useAdminCampaigns() {
-  const api = useApi();
-  return useQuery<Campaign[]>({
-    queryKey: qk.adminCampaigns,
-    queryFn: () => api.get<Campaign[]>("/admin/campaigns"),
-  });
-}
-
 export function useAdminCollaborations() {
   const api = useApi();
   return useQuery<Collaboration[]>({
@@ -564,19 +427,6 @@ export function useDeactivateUser() {
     mutationFn: (userId: string) =>
       api.post<AdminUser>(`/admin/users/${userId}/deactivate`),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminUsers }),
-  });
-}
-
-export function useArchiveCampaign() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (campaignId: string) =>
-      api.post<Campaign>(`/admin/campaigns/${campaignId}/archive`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.adminCampaigns });
-      qc.invalidateQueries({ queryKey: ["campaigns"] });
-    },
   });
 }
 

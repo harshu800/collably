@@ -62,17 +62,6 @@ class Collaboration(Base, TimestampMixin):
         primary_key=True,
         default=uuid.uuid4,
     )
-    campaign_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("campaigns.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    application_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("campaign_applications.id", ondelete="CASCADE"),
-        nullable=False,
-        unique=True,
-    )
     brand_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("brand_profiles.id", ondelete="CASCADE"),

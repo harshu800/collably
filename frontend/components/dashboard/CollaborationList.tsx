@@ -74,21 +74,21 @@ export function CollaborationList({ role }: { role: "creator" | "brand" }) {
             filter === "completed"
               ? "No completed collaborations yet"
               : creator
-                ? "Your next collaboration starts with a great application"
+                ? "Your next collaboration starts with a strong profile"
                 : "Your collaborations will appear here"
           }
           description={
             creator
-              ? "When a brand accepts an application, the project brief, progress and payout details will appear here."
-              : "Accept an application to work with a creator. Project progress and payment details will be tracked here."
+              ? "When a brand starts a collaboration, the project brief, progress and payout details will appear here."
+              : "Start a collaboration with a creator. Project progress and payment details will be tracked here."
           }
           action={
             creator ? (
               <Link
-                href="/creator/campaigns"
+                href="/creators"
                 className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-deep px-4 text-sm font-semibold text-white hover:bg-[#a44754]"
               >
-                Explore campaigns
+                Browse creators
               </Link>
             ) : (
               <Link

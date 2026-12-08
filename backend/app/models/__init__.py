@@ -1,10 +1,8 @@
 """Model registry — importing this package registers every model on Base.metadata."""
 
 from app.models.agreement import AgreementVersion
-from app.models.application import ApplicationStatus, CampaignApplication
 from app.models.audit_log import AuditLog
 from app.models.brand_profile import BrandProfile
-from app.models.campaign import Campaign, CampaignStatus, CampaignType
 from app.models.collaboration import (
     Collaboration,
     CollaborationPayoutStatus,
@@ -28,13 +26,8 @@ from app.models.webhook_event import PaymentWebhookEvent
 
 __all__ = [
     "AgreementVersion",
-    "ApplicationStatus",
     "AuditLog",
     "BrandProfile",
-    "Campaign",
-    "CampaignApplication",
-    "CampaignStatus",
-    "CampaignType",
     "Collaboration",
     "CollaborationPayoutStatus",
     "CollaborationStatus",

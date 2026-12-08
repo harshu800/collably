@@ -8,7 +8,6 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import {
   ArrowUpRight,
   Bell,
-  BriefcaseBusiness,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -18,7 +17,6 @@ import {
   Handshake,
   LayoutDashboard,
   LogOut,
-  Megaphone,
   Settings,
   ShieldAlert,
   ScrollText,
@@ -34,8 +32,6 @@ type Role = "creator" | "brand" | "admin";
 
 const CREATOR_LINKS = [
   { href: "/creator/overview", label: "Home" },
-  { href: "/creator/campaigns", label: "Discover" },
-  { href: "/creator/applications", label: "Applications" },
   { href: "/creator/collaborations", label: "Collaborations" },
   { href: "/creator/payments", label: "Earnings" },
   { href: "/creator/profile", label: "Profile" },
@@ -46,8 +42,6 @@ const CREATOR_LINKS = [
 const BRAND_LINKS = [
   { href: "/brand/overview", label: "Home" },
   { href: "/brand/creators", label: "Creators" },
-  { href: "/brand/campaigns", label: "Campaigns" },
-  { href: "/brand/applications", label: "Applications" },
   { href: "/brand/collaborations", label: "Collaborations" },
   { href: "/brand/payments", label: "Payments" },
   { href: "/brand/profile", label: "Profile" },
@@ -57,7 +51,6 @@ const BRAND_LINKS = [
 const ADMIN_LINKS = [
   { href: "/admin/overview", label: "Home" },
   { href: "/admin/users", label: "Users" },
-  { href: "/admin/campaigns", label: "Campaigns" },
   { href: "/admin/collaborations", label: "Collaborations" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/disputes", label: "Disputes" },
@@ -67,15 +60,12 @@ const ADMIN_LINKS = [
 
 const ICONS: Record<string, LucideIcon> = {
   Home: LayoutDashboard,
-  Discover: Megaphone,
-  Applications: FileCheck2,
   Collaborations: Handshake,
   Earnings: CircleDollarSign,
   Payments: CircleDollarSign,
   Profile: UserRound,
   Settings,
   Creators: UsersRound,
-  Campaigns: BriefcaseBusiness,
   Users: UsersRound,
   Reports: ScrollText,
   Disputes: ShieldAlert,
@@ -109,8 +99,6 @@ export function DashboardNav({ role }: { role: Role }) {
     role === "creator"
       ? [
           { href: "/creator/overview", label: "Home", icon: LayoutDashboard },
-          { href: "/creator/campaigns", label: "Discover", icon: Megaphone },
-          { href: "/creator/applications", label: "Applications", icon: FileCheck2 },
           { href: "/creator/payments", label: "Earnings", icon: CircleDollarSign },
           { href: "/creator/profile", label: "Profile", icon: UserRound },
         ]
@@ -118,7 +106,6 @@ export function DashboardNav({ role }: { role: Role }) {
         ? [
             { href: "/brand/overview", label: "Home", icon: LayoutDashboard },
             { href: "/brand/creators", label: "Creators", icon: UsersRound },
-            { href: "/brand/campaigns", label: "Campaigns", icon: BriefcaseBusiness },
             { href: "/brand/payments", label: "Payments", icon: CircleDollarSign },
             { href: "/brand/profile", label: "Profile", icon: UserRound },
           ]

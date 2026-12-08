@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
-import { useCampaign } from "@/lib/api/queries";
 import type { Collaboration } from "@/lib/api/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,7 +25,6 @@ export function CollaborationCard({
   collaboration: Collaboration;
   role: "creator" | "brand";
 }) {
-  const campaign = useCampaign(collaboration.campaign_id);
   const activeStage = stageIndex(collaboration);
   const isClosed = ["completed", "cancelled"].includes(collaboration.status);
 
@@ -39,7 +37,7 @@ export function CollaborationCard({
               Started {new Date(collaboration.created_at).toLocaleDateString("en-IN")}
             </p>
             <h2 className="mt-1 truncate font-display text-xl font-semibold text-ink">
-              {campaign.data?.title ?? (campaign.isError ? "Collaboration" : "Loading collaboration…")}
+              Collaboration
             </h2>
           </div>
           <Badge

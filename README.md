@@ -160,7 +160,7 @@ The identifier may be either the user's email or their Clerk user id. The comman
 
 `python -m app.cli seed_demo` creates a demo brand and demo creator keyed by placeholder Clerk ids (`demo_brand_clerk_id` and `demo_creator_clerk_id`). To actually sign in as these demo users, create matching Clerk accounts in your Clerk application and set each account's **external_id** to the corresponding placeholder (`demo_brand_clerk_id` / `demo_creator_clerk_id`). Without that step the demo rows exist in Postgres but no Clerk user maps to them.
 
-`python -m app.cli seed_founding_demo` is a development-only fixture for testing Founding Creator campaign visibility. It adds a Founding Creator, a normal creator, and an open campaign with an early-access window. Create matching Clerk users using the printed placeholder ids if you need to sign in as either creator.
+`python -m app.cli seed_founding_demo` is a development-only fixture for testing Founding Creator profiles. It adds a Founding Creator and a normal creator. Create matching Clerk users using the printed placeholder ids if you need to sign in as either creator.
 
 ## Running the tests
 
@@ -225,7 +225,6 @@ Collably uses environment variables for all configuration. Secrets are never com
 - Configuration: production validation in `validate_production()` refuses to boot with placeholder secrets or insecure defaults (`ENV=prod`)
 - Authentication: Clerk integration with webhook-driven user sync
 - Dashboards: creator and brand dashboards with profile management
-- Campaigns: campaign creation, application flow, collab management
 - Deliverables: deliverable submission and approval flow
 - Mock payments: end-to-end collab flow with mock payment provider
 - CORS: configurable origins, no wildcards in prod

@@ -1,14 +1,14 @@
 export default function HowItWorksPage() {
   const steps = [
     {
-      title: "Brand posts a campaign",
+      title: "Brand discovers a creator",
       description:
-        "A brand defines the deliverables, budget, revision limit, usage rights, and deadline. Nothing is hidden from either side.",
+        "A brand reviews public creator profiles and selects creators that match the work.",
     },
     {
-      title: "Creators apply",
+      title: "Both sides agree",
       description:
-        "Creators browse open campaigns and apply with a pitch. Brands can also invite specific creators.",
+        "The brand and creator discuss the scope, budget, deliverables, revision limit, usage rights, and deadline.",
     },
     {
       title: "Both sides sign the agreement",
@@ -16,7 +16,7 @@ export default function HowItWorksPage() {
         "Each agreement version captures the scope and terms. Work only unlocks after both parties sign.",
     },
     {
-      title: "Brand funds the campaign",
+      title: "Brand funds the collaboration",
       description:
         "Funding is marked confirmed only after the payment provider confirms the transfer.",
     },

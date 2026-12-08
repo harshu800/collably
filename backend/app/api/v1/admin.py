@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import require_role
 from app.db.session import get_db
 from app.models.audit_log import AuditLog
-from app.models.campaign import Campaign, CampaignStatus
 from app.models.collaboration import Collaboration
 from app.models.dispute import Dispute
 from app.models.report import Report, ReportStatus
@@ -31,7 +30,6 @@ from app.schemas.admin import (
     ReportReviewIn,
     WebhookEventOut,
 )
-from app.schemas.campaign import CampaignOut
 from app.schemas.collaboration import CollaborationOut
 from app.services import audit_service, dispute_service
 
@@ -90,51 +88,6 @@ async def deactivate_user(
     await db.commit()
     await db.refresh(target)
     return AdminUserOut.model_validate(target)
-
-
-# ---------------------------------------------------------------------------
-# Campaigns
-# ---------------------------------------------------------------------------
-
-
-@router.get("/campaigns", response_model=list[CampaignOut])
-async def list_campaigns(
-    _admin: User = Depends(require_role(UserRole.admin)),
-    db: AsyncSession = Depends(get_db),
-) -> list[CampaignOut]:
-    rows = (
-        await db.execute(
-            select(Campaign).order_by(Campaign.created_at.desc()).limit(200)
-        )
-    ).scalars().all()
-    return [CampaignOut.model_validate(r) for r in rows]
-
-
-@router.post("/campaigns/{campaign_id}/archive", response_model=CampaignOut)
-async def archive_campaign(
-    campaign_id: uuid.UUID,
-    admin: User = Depends(require_role(UserRole.admin)),
-    db: AsyncSession = Depends(get_db),
-) -> CampaignOut:
-    row = await db.get(Campaign, campaign_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found."
-        )
-    row.status = CampaignStatus.archived
-    row.archived_at = datetime.now(UTC)
-    await db.flush()
-    await audit_service.write(
-        db,
-        actor_user_id=admin.id,
-        action="admin.campaign_archived",
-        target_type="campaign",
-        target_id=row.id,
-        diff={"title": row.title},
-    )
-    await db.commit()
-    await db.refresh(row)
-    return CampaignOut.model_validate(row)
 
 
 # ---------------------------------------------------------------------------

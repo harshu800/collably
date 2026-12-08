@@ -25,9 +25,6 @@ export default function BrandCreatorsPage() {
   const [niche, setNiche] = React.useState("");
   const [location, setLocation] = React.useState("");
   const [language, setLanguage] = React.useState("");
-  const [creatorType, setCreatorType] = React.useState<
-    "" | "ugc" | "influencer" | "hybrid"
-  >("");
   const [minimumFollowers, setMinimumFollowers] = React.useState("");
   const [maximumRate, setMaximumRate] = React.useState("");
   const query = useCreators({
@@ -36,7 +33,6 @@ export default function BrandCreatorsPage() {
     ...(niche.trim() ? { niche: niche.trim() } : {}),
     ...(location.trim() ? { location: location.trim() } : {}),
     ...(language.trim() ? { language: language.trim() } : {}),
-    ...(creatorType ? { campaign_type_capability: creatorType } : {}),
   });
 
   if (query.isLoading) return <LoadingState />;
@@ -90,7 +86,7 @@ export default function BrandCreatorsPage() {
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           Explore creator profiles, portfolios and audience details to find a
-          partner for your next campaign.
+          partner for your next collaboration.
         </p>
       </header>
 
@@ -135,22 +131,6 @@ export default function BrandCreatorsPage() {
             />
           </label>
           <label>
-            <span className="sr-only">Creator type</span>
-            <Select
-              value={creatorType}
-              onChange={(event) =>
-                setCreatorType(
-                  event.target.value as "" | "ugc" | "influencer" | "hybrid",
-                )
-              }
-            >
-              <option value="">All creator types</option>
-              <option value="ugc">UGC creator</option>
-              <option value="influencer">Influencer</option>
-              <option value="hybrid">UGC + influencer</option>
-            </Select>
-          </label>
-          <label>
             <span className="sr-only">Minimum followers</span>
             <Input
               type="number"
@@ -193,7 +173,6 @@ export default function BrandCreatorsPage() {
                   setNiche("");
                   setLocation("");
                   setLanguage("");
-                  setCreatorType("");
                   setMinimumFollowers("");
                   setMaximumRate("");
                 }}

@@ -80,7 +80,7 @@ class DisputeOut(BaseModel):
 
 
 class ReportCreateIn(_ForbidExtras):
-    target_type: Literal["user", "campaign"]
+    target_type: Literal["user"]
     target_id: uuid.UUID
     reason: str = Field(min_length=1, max_length=2000)
 
@@ -94,7 +94,7 @@ class ReportOut(BaseModel):
 
     id: uuid.UUID
     reporter_user_id: uuid.UUID | None
-    target_type: Literal["user", "campaign"]
+    target_type: Literal["user"]
     target_id: uuid.UUID
     reason: str
     status: Literal["open", "reviewed", "dismissed"]

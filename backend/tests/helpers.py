@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 import httpx
 
@@ -56,61 +55,6 @@ async def onboard_creator(
     assert r.status_code == 200, r.text
     return r.json()["creator"]
 
-
-async def make_campaign(
-    client: httpx.AsyncClient,
-    brand: dict,
-    *,
-    revision_limit: int = 1,
-    spec_items: int = 1,
-    number_of_creators: int = 1,
-    budget_paise: int = 100_000,
-) -> dict:
-    body = {
-        "title": "Test Campaign",
-        "type": "ugc",
-        "budget_paise": budget_paise,
-        "number_of_creators": number_of_creators,
-        "deliverable_spec": [
-            {"kind": "file", "description": f"item-{i}", "quantity": 1}
-            for i in range(spec_items)
-        ],
-        "revision_limit": revision_limit,
-        "usage_rights": "paid media",
-    }
-    r = await client.post(
-        "/api/v1/campaigns", json=body, headers=brand["auth_header"]
-    )
-    assert r.status_code == 201, r.text
-    return r.json()
-
-
-async def apply_and_accept(
-    client: httpx.AsyncClient,
-    *,
-    brand: dict,
-    creator: dict,
-    campaign_id: str,
-    price_paise: int | None = None,
-) -> dict:
-    payload: dict[str, Any] = {}
-    if price_paise is not None:
-        payload["proposed_price_paise"] = price_paise
-    s = await client.post(
-        f"/api/v1/campaigns/{campaign_id}/applications",
-        json=payload,
-        headers=creator["auth_header"],
-    )
-    assert s.status_code == 201, s.text
-    app_id = s.json()["id"]
-    a = await client.post(
-        f"/api/v1/applications/{app_id}/accept",
-        headers=brand["auth_header"],
-    )
-    assert a.status_code == 200, a.text
-    collaboration_id = a.json()["collaboration_id"]
-    assert collaboration_id is not None
-    return {"application_id": app_id, "collaboration_id": collaboration_id}
 
 
 async def sign_both_parties(

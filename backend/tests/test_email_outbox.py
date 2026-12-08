@@ -26,7 +26,7 @@ async def test_notification_and_email_are_enqueued_in_same_transaction(
         db,
         user_id=user.id,
         type_="application.accepted",
-        payload={"campaign_id": "campaign-1"},
+        payload={"collaboration_id": "collaboration-1"},
         email=user.email,
     )
 
@@ -53,7 +53,7 @@ async def test_worker_marks_successful_email_sent(
         db,
         user_id=user.id,
         type_="application.accepted",
-        payload={"campaign_id": "campaign-1"},
+        payload={"collaboration_id": "collaboration-1"},
         email=user.email,
     )
     await db.flush()

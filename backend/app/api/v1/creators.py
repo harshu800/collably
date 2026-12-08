@@ -38,10 +38,6 @@ async def list_creators(
     location: Annotated[str | None, Query(max_length=120)] = None,
     price_min: Annotated[int | None, Query(ge=0, le=10**10)] = None,
     price_max: Annotated[int | None, Query(ge=0, le=10**10)] = None,
-    campaign_type_capability: Annotated[
-        Literal["ugc", "influencer", "hybrid"] | None,
-        Query(),
-    ] = None,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
     db: AsyncSession = Depends(get_db),
@@ -64,17 +60,6 @@ async def list_creators(
         conditions.append(CreatorProfile.starting_rate_paise >= price_min)
     if price_max is not None:
         conditions.append(CreatorProfile.starting_rate_paise <= price_max)
-    if campaign_type_capability == "ugc":
-        conditions.append(CreatorProfile.does_ugc.is_(True))
-    elif campaign_type_capability == "influencer":
-        conditions.append(CreatorProfile.does_influencer.is_(True))
-    elif campaign_type_capability == "hybrid":
-        conditions.append(
-            and_(
-                CreatorProfile.does_ugc.is_(True),
-                CreatorProfile.does_influencer.is_(True),
-            )
-        )
 
     where_clause = and_(*conditions) if conditions else None
 

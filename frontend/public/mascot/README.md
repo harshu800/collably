@@ -9,7 +9,7 @@ Drop image files here to be served from `/mascot/<filename>` on the frontend.
 | `collably.png` | Hero variant (full-body, winking, waving) — used on landing hero and 404 pages |
 | `laptop.png`   | "Finding the right brands" — browse pages, empty-state for applications |
 | `heart.png`    | "Happy creators" — successful-collab toast, testimonial section |
-| `sunglasses.png` | "Big opportunities" — pricing / campaign browse highlights |
+| `sunglasses.png` | "Big opportunities" — pricing / creator browse highlights |
 | `megaphone.png`  | "Let's collab" — invite/CTA blocks |
 | `boba.png`     | Chill variant — settings, "nothing to do" empty states |
 

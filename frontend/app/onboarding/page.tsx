@@ -115,7 +115,7 @@ export default function OnboardingPage() {
           <CardHeader>
             <CardTitle>I create content</CardTitle>
             <CardDescription>
-              Build a creator profile and apply to brand campaigns.
+              Build a creator profile and connect with brands.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -133,7 +133,7 @@ export default function OnboardingPage() {
           <CardHeader>
             <CardTitle>I run a brand</CardTitle>
             <CardDescription>
-              Post campaigns and collaborate with vetted creators.
+              Discover vetted creators and start collaborations.
             </CardDescription>
           </CardHeader>
           <CardContent>

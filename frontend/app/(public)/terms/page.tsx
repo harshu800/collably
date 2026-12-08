@@ -13,7 +13,7 @@ export default function TermsPage() {
       </p>
       <p>
         The platform does not guarantee match quality, follower counts, or
-        earnings. All campaign details are the responsibility of the parties
+        earnings. All collaboration details are the responsibility of the parties
         to the collaboration.
       </p>
       <p>

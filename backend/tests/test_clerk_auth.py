@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import secrets
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import select
+from svix.webhooks import Webhook
 
+from app.core.config import get_settings
 from app.models.user import User, UserRole
 from tests.conftest import TESTING_CLERK_LOCAL_SECRET, make_clerk_token
 
@@ -34,6 +38,55 @@ async def test_webhook_signature_rejected(client):
         headers={BYPASS_HEADER: "wrong-secret"},
     )
     assert r.status_code == 401, r.text
+
+
+@pytest.mark.asyncio
+async def test_signed_webhook_at_new_route_creates_user_and_name(client, db, monkeypatch):
+    settings = get_settings()
+    secret = "whsec_" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+    monkeypatch.setattr(settings, "testing_bypass_clerk", False)
+    monkeypatch.setattr(settings, "clerk_webhook_secret", secret)
+
+    clerk_id = f"user_{secrets.token_hex(8)}"
+    body = _webhook_body(
+        "user.created",
+        {
+            "id": clerk_id,
+            "first_name": "Asha",
+            "last_name": "Sharma",
+            "email_addresses": [{"email_address": "Asha@Example.com"}],
+        },
+    )
+    msg_id = f"msg_{secrets.token_hex(8)}"
+    timestamp = datetime.now(UTC)
+    signature = Webhook(secret).sign(msg_id, timestamp, body.decode("utf-8"))
+
+    r = await client.post(
+        "/api/v1/webhooks/clerk",
+        content=body,
+        headers={
+            "svix-id": msg_id,
+            "svix-timestamp": str(int(timestamp.timestamp())),
+            "svix-signature": signature,
+        },
+    )
+    assert r.status_code == 200, r.text
+
+    row = (
+        await db.execute(select(User).where(User.clerk_user_id == clerk_id))
+    ).scalar_one()
+    assert row.email == "asha@example.com"
+    assert row.full_name == "Asha Sharma"
+
+
+@pytest.mark.asyncio
+async def test_new_webhook_route_rejects_invalid_signature_with_400(client):
+    r = await client.post(
+        "/api/v1/webhooks/clerk",
+        content=_webhook_body("user.created", {"id": "user_invalid_signature"}),
+        headers={BYPASS_HEADER: "wrong-secret"},
+    )
+    assert r.status_code == 400, r.text
 
 
 @pytest.mark.asyncio
@@ -93,6 +146,8 @@ async def test_webhook_user_updated_updates_email(client, db):
         "user.created",
         {
             "id": clerk_id,
+            "first_name": "Old",
+            "last_name": "Name",
             "email_addresses": [{"email_address": "old@example.com"}],
         },
     )
@@ -107,6 +162,8 @@ async def test_webhook_user_updated_updates_email(client, db):
         "user.updated",
         {
             "id": clerk_id,
+            "first_name": "New",
+            "last_name": "Name",
             "email_addresses": [{"email_address": "new@example.com"}],
         },
     )
@@ -121,6 +178,7 @@ async def test_webhook_user_updated_updates_email(client, db):
         await db.execute(select(User).where(User.clerk_user_id == clerk_id))
     ).scalar_one()
     assert row.email == "new@example.com"
+    assert row.full_name == "New Name"
 
 
 @pytest.mark.asyncio

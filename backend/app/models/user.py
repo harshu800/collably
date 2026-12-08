@@ -33,6 +33,7 @@ class User(Base, TimestampMixin):
         nullable=False,
         index=True,
     )
+    full_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     clerk_user_id: Mapped[str] = mapped_column(
         String(255),
         nullable=False,

@@ -1,0 +1,328 @@
+warning: in the working copy of 'backend/app/schemas/profile.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/tests/test_profiles.py', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/backend/app/schemas/profile.py b/backend/app/schemas/profile.py[m
+[1mindex 6fc1459..bd415c7 100644[m
+[1m--- a/backend/app/schemas/profile.py[m
+[1m+++ b/backend/app/schemas/profile.py[m
+[36m@@ -34,9 +34,9 @@[m [mclass SocialHandle(_ForbidExtras):[m
+     platform: str = Field(min_length=1, max_length=50)[m
+     handle: str = Field(min_length=1, max_length=2048)[m
+     follower_count: int | None = Field(default=None, ge=0, le=10_000_000_000)[m
+[31m-    # Follower counts are self-reported; we persist a sentinel so the frontend[m
+[31m-    # can show an "unverified" badge next to the number.[m
+[31m-    unverified: Literal[True] = True[m
+[32m+[m[32m    # Follower counts are self-reported; verified status is retained when the[m
+[32m+[m[32m    # profile is edited and saved again.[m
+[32m+[m[32m    unverified: bool = True[m
+ [m
+     @field_validator("handle")[m
+     @classmethod[m
+[1mdiff --git a/backend/tests/test_profiles.py b/backend/tests/test_profiles.py[m
+[1mindex eca3339..7f4d53b 100644[m
+[1m--- a/backend/tests/test_profiles.py[m
+[1m+++ b/backend/tests/test_profiles.py[m
+[36m@@ -190,7 +190,7 @@[m [masync def test_creator_profile_files_socials_and_portfolio_persist([m
+                 {[m
+                     "platform": "Instagram",[m
+                     "handle": "@creator",[m
+[31m-                    "unverified": True,[m
+[32m+[m[32m                    "unverified": False,[m
+                 },[m
+                 {[m
+                     "platform": "YouTube",[m
+[36m@@ -209,6 +209,8 @@[m [masync def test_creator_profile_files_socials_and_portfolio_persist([m
+     assert creator["avatar_file_id"] == file_id[m
+     assert creator["portfolio_links"][0]["label"] == "Portfolio sample"[m
+     assert creator["social_handles"][1]["handle"] == "https://youtube.com/@creator"[m
+[32m+[m[32m    assert creator["social_handles"][0]["unverified"] is False[m
+[32m+[m[32m    assert creator["social_handles"][1]["unverified"] is True[m
+ [m
+     foreign_patch = await client.patch([m
+         "/api/v1/me/profile",[m
+[36m@@ -283,7 +285,7 @@[m [masync def test_brand_profile_public_fields_persist_without_private_data([m
+                 {[m
+                     "platform": "Instagram",[m
+                     "handle": "@goodgoods",[m
+[31m-                    "unverified": True,[m
+[32m+[m[32m                    "unverified": False,[m
+                 }[m
+             ],[m
+             "billing_address": {[m
+[36m@@ -302,6 +304,7 @@[m [masync def test_brand_profile_public_fields_persist_without_private_data([m
+     reloaded = await client.get("/api/v1/me/profile", headers=brand_headers)[m
+     assert reloaded.json()["brand"]["city"] == "Mumbai"[m
+     assert reloaded.json()["brand"]["social_handles"][0]["handle"] == "@goodgoods"[m
+[32m+[m[32m    assert reloaded.json()["brand"]["social_handles"][0]["unverified"] is False[m
+ [m
+     brand_id = reloaded.json()["brand"]["id"][m
+     public = await client.get(f"/api/v1/brands/{brand_id}/public")[m
+[1mdiff --git a/frontend/app/(dashboard)/brand/profile/page.tsx b/frontend/app/(dashboard)/brand/profile/page.tsx[m
+[1mindex acd598e..e8c14b8 100644[m
+[1m--- a/frontend/app/(dashboard)/brand/profile/page.tsx[m
+[1m+++ b/frontend/app/(dashboard)/brand/profile/page.tsx[m
+[36m@@ -12,6 +12,7 @@[m [mimport { EmptyState } from "@/components/states/EmptyState";[m
+ import { LoadingState } from "@/components/states/LoadingState";[m
+ import { ProfileImageUpload } from "@/components/forms/ProfileImageUpload";[m
+ import { useMyProfile, useUpdateProfile } from "@/lib/api/queries";[m
+[32m+[m[32mimport { normalizeSocialHandles } from "@/lib/profile-socials";[m
+ import type { BrandProfileSelf } from "@/lib/api/types";[m
+ [m
+ function BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {[m
+[36m@@ -31,6 +32,11 @@[m [mfunction BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {[m
+       (item) => item.platform.toLowerCase() === "instagram",[m
+     )?.handle ?? "",[m
+   );[m
+[32m+[m[32m  const [instagramMetadata, setInstagramMetadata] = React.useState([m
+[32m+[m[32m    profile.social_handles?.find([m
+[32m+[m[32m      (item) => item.platform.toLowerCase() === "instagram",[m
+[32m+[m[32m    ),[m
+[32m+[m[32m  );[m
+   const [otherSocials, setOtherSocials] = React.useState([m
+     (profile.social_handles ?? []).filter([m
+       (item) => item.platform.toLowerCase() !== "instagram",[m
+[36m@@ -81,18 +87,19 @@[m [mfunction BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {[m
+         contact_email: contactEmail.trim() || null,[m
+         gstin: gstin.trim() || null,[m
+         description: description.trim() || null,[m
+[31m-        social_handles: [[m
+[32m+[m[32m        social_handles: normalizeSocialHandles([[m
+           ...otherSocials,[m
+           ...(instagram.trim()[m
+             ? [[m
+                 {[m
+                   platform: "Instagram",[m
+                   handle: `@${instagram.trim().replace(/^@+/, "")}`,[m
+[31m-                  unverified: true,[m
+[32m+[m[32m                  follower_count: instagramMetadata?.follower_count,[m
+[32m+[m[32m                  unverified: instagramMetadata?.unverified ?? true,[m
+                 },[m
+               ][m
+             : []),[m
+[31m-        ],[m
+[32m+[m[32m        ]),[m
+         ...(hasAddress[m
+           ? {[m
+               billing_address: {[m
+[36m@@ -419,6 +426,11 @@[m [mfunction BrandProfileEditor({ profile }: { profile: BrandProfileSelf }) {[m
+                 (item) => item.platform.toLowerCase() === "instagram",[m
+               )?.handle ?? "",[m
+             );[m
+[32m+[m[32m            setInstagramMetadata([m
+[32m+[m[32m              profile.social_handles?.find([m
+[32m+[m[32m                (item) => item.platform.toLowerCase() === "instagram",[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            );[m
+             setOtherSocials([m
+               (profile.social_handles ?? []).filter([m
+                 (item) => item.platform.toLowerCase() !== "instagram",[m
+[1mdiff --git a/frontend/app/(dashboard)/creator/profile/page.tsx b/frontend/app/(dashboard)/creator/profile/page.tsx[m
+[1mindex 0f367a1..f4ba8ac 100644[m
+[1m--- a/frontend/app/(dashboard)/creator/profile/page.tsx[m
+[1m+++ b/frontend/app/(dashboard)/creator/profile/page.tsx[m
+[36m@@ -13,6 +13,7 @@[m [mimport { ProfileImageUpload } from "@/components/forms/ProfileImageUpload";[m
+ import { useMyProfile, useUpdateProfile } from "@/lib/api/queries";[m
+ import { useApi } from "@/lib/api/useApi";[m
+ import { publicFileUrl } from "@/lib/api/client";[m
+[32m+[m[32mimport { normalizeSocialHandles } from "@/lib/profile-socials";[m
+ import { paiseFromRupees } from "@/lib/money";[m
+ import type { CreatorProfileSelf } from "@/lib/api/types";[m
+ [m
+[36m@@ -52,11 +53,21 @@[m [mfunction CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {[m
+       (item) => item.platform.toLowerCase() === "instagram",[m
+     )?.handle ?? "",[m
+   );[m
+[32m+[m[32m  const [instagramMetadata, setInstagramMetadata] = React.useState([m
+[32m+[m[32m    profile.social_handles.find([m
+[32m+[m[32m      (item) => item.platform.toLowerCase() === "instagram",[m
+[32m+[m[32m    ),[m
+[32m+[m[32m  );[m
+   const [youtubeUrl, setYoutubeUrl] = React.useState([m
+     profile.social_handles.find([m
+       (item) => item.platform.toLowerCase() === "youtube",[m
+     )?.handle ?? "",[m
+   );[m
+[32m+[m[32m  const [youtubeMetadata, setYoutubeMetadata] = React.useState([m
+[32m+[m[32m    profile.social_handles.find([m
+[32m+[m[32m      (item) => item.platform.toLowerCase() === "youtube",[m
+[32m+[m[32m    ),[m
+[32m+[m[32m  );[m
+   const [otherSocials, setOtherSocials] = React.useState([m
+     profile.social_handles.filter([m
+       (item) =>[m
+[36m@@ -149,14 +160,15 @@[m [mfunction CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {[m
+         starting_rate_paise:[m
+           startingRate.trim() === "" ? null : paiseFromRupees(startingRate),[m
+         portfolio_links: portfolioLinks,[m
+[31m-        social_handles: [[m
+[32m+[m[32m        social_handles: normalizeSocialHandles([[m
+           ...otherSocials,[m
+           ...(normalizedInstagram[m
+             ? [[m
+                 {[m
+                   platform: "Instagram",[m
+                   handle: `@${normalizedInstagram}`,[m
+[31m-                  unverified: true,[m
+[32m+[m[32m                  follower_count: instagramMetadata?.follower_count,[m
+[32m+[m[32m                  unverified: instagramMetadata?.unverified ?? true,[m
+                 },[m
+               ][m
+             : []),[m
+[36m@@ -165,11 +177,12 @@[m [mfunction CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {[m
+                 {[m
+                   platform: "YouTube",[m
+                   handle: normalizedYouTube,[m
+[31m-                  unverified: true,[m
+[32m+[m[32m                  follower_count: youtubeMetadata?.follower_count,[m
+[32m+[m[32m                  unverified: youtubeMetadata?.unverified ?? true,[m
+                 },[m
+               ][m
+             : []),[m
+[31m-        ],[m
+[32m+[m[32m        ]),[m
+       });[m
+       setSaved(true);[m
+     } catch (e) {[m
+[36m@@ -590,11 +603,21 @@[m [mfunction CreatorProfileEditor({ profile }: { profile: CreatorProfileSelf }) {[m
+                 (item) => item.platform.toLowerCase() === "instagram",[m
+               )?.handle ?? "",[m
+             );[m
+[32m+[m[32m            setInstagramMetadata([m
+[32m+[m[32m              profile.social_handles.find([m
+[32m+[m[32m                (item) => item.platform.toLowerCase() === "instagram",[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            );[m
+             setYoutubeUrl([m
+               profile.social_handles.find([m
+                 (item) => item.platform.toLowerCase() === "youtube",[m
+               )?.handle ?? "",[m
+             );[m
+[32m+[m[32m            setYoutubeMetadata([m
+[32m+[m[32m              profile.social_handles.find([m
+[32m+[m[32m                (item) => item.platform.toLowerCase() === "youtube",[m
+[32m+[m[32m              ),[m
+[32m+[m[32m            );[m
+             setOtherSocials([m
+               profile.social_handles.filter([m
+                 (item) =>[m
+[1mdiff --git a/frontend/tests/profile-pages.test.tsx b/frontend/tests/profile-pages.test.tsx[m
+[1mindex 7625b11..58be019 100644[m
+[1m--- a/frontend/tests/profile-pages.test.tsx[m
+[1m+++ b/frontend/tests/profile-pages.test.tsx[m
+[36m@@ -1,5 +1,5 @@[m
+ import { beforeEach, describe, expect, it, vi } from "vitest";[m
+[31m-import { render, screen } from "@testing-library/react";[m
+[32m+[m[32mimport { fireEvent, render, screen, waitFor } from "@testing-library/react";[m
+ import CreatorProfilePage from "@/app/(dashboard)/creator/profile/page";[m
+ import BrandProfilePage from "@/app/(dashboard)/brand/profile/page";[m
+ import BrandPublicProfilePage from "@/app/(public)/brands/[id]/page";[m
+[36m@@ -84,6 +84,82 @@[m [mdescribe("profile pages", () => {[m
+     expect(container.querySelector("pre")).toBeNull();[m
+   });[m
+ [m
+[32m+[m[32m  it("normalizes creator social handles without losing verification status", async () => {[m
+[32m+[m[32m    const mutateAsync = vi.fn().mockResolvedValue({});[m
+[32m+[m[32m    useUpdateProfileMock.mockReturnValue({ mutateAsync });[m
+[32m+[m[32m    useMyProfileMock.mockReturnValue({[m
+[32m+[m[32m      data: {[m
+[32m+[m[32m        role: "creator",[m
+[32m+[m[32m        creator: {[m
+[32m+[m[32m          id: "creator-1",[m
+[32m+[m[32m          display_name: "Mira Sharma",[m
+[32m+[m[32m          avatar_file_id: null,[m
+[32m+[m[32m          bio: "Beauty creator",[m
+[32m+[m[32m          city: "Mumbai",[m
+[32m+[m[32m          state: "Maharashtra",[m
+[32m+[m[32m          languages: ["English"],[m
+[32m+[m[32m          niches: ["beauty"],[m
+[32m+[m[32m          does_ugc: true,[m
+[32m+[m[32m          does_influencer: false,[m
+[32m+[m[32m          content_types: ["Video"],[m
+[32m+[m[32m          starting_rate_paise: null,[m
+[32m+[m[32m          currency: "INR",[m
+[32m+[m[32m          portfolio_links: [],[m
+[32m+[m[32m          social_handles: [[m
+[32m+[m[32m            {[m
+[32m+[m[32m              platform: "TikTok",[m
+[32m+[m[32m              handle: "@mira",[m
+[32m+[m[32m              follower_count: 77,[m
+[32m+[m[32m              unverified: false,[m
+[32m+[m[32m              legacy_note: "must not be sent",[m
+[32m+[m[32m            },[m
+[32m+[m[32m            {[m
+[32m+[m[32m              platform: "Instagram",[m
+[32m+[m[32m              handle: "@mira",[m
+[32m+[m[32m              follower_count: 88,[m
+[32m+[m[32m              unverified: false,[m
+[32m+[m[32m              legacy_id: "old",[m
+[32m+[m[32m            },[m
+[32m+[m[32m            {[m
+[32m+[m[32m              platform: "YouTube",[m
+[32m+[m[32m              handle: "https://youtube.com/@mira",[m
+[32m+[m[32m              unverified: true,[m
+[32m+[m[32m              legacy_id: "old",[m
+[32m+[m[32m            },[m
+[32m+[m[32m          ],[m
+[32m+[m[32m          is_onboarded: true,[m
+[32m+[m[32m        },[m
+[32m+[m[32m      },[m
+[32m+[m[32m      isLoading: false,[m
+[32m+[m[32m      isError: false,[m
+[32m+[m[32m      refetch: vi.fn(),[m
+[32m+[m[32m    });[m
+[32m+[m
+[32m+[m[32m    const { container } = render(<CreatorProfilePage />);[m
+[32m+[m[32m    fireEvent.submit(container.querySelector("form")!);[m
+[32m+[m
+[32m+[m[32m    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());[m
+[32m+[m[32m    expect(mutateAsync.mock.calls[0][0].social_handles).toEqual([[m
+[32m+[m[32m      {[m
+[32m+[m[32m        platform: "TikTok",[m
+[32m+[m[32m        handle: "@mira",[m
+[32m+[m[32m        follower_count: 77,[m
+[32m+[m[32m        unverified: false,[m
+[32m+[m[32m      },[m
+[32m+[m[32m      {[m
+[32m+[m[32m        platform: "Instagram",[m
+[32m+[m[32m        handle: "@mira",[m
+[32m+[m[32m        follower_count: 88,[m
+[32m+[m[32m        unverified: false,[m
+[32m+[m[32m      },[m
+[32m+[m[32m      {[m
+[32m+[m[32m        platform: "YouTube",[m
+[32m+[m[32m        handle: "https://youtube.com/@mira",[m
+[32m+[m[32m        unverified: true,[m
+[32m+[m[32m      },[m
+[32m+[m[32m    ]);[m
+[32m+[m[32m  });[m
+[32m+[m
+   it("shows editable brand details instead of raw JSON", () => {[m
+     useMyProfileMock.mockReturnValue({[m
+       data: {[m
+[36m@@ -130,6 +206,67 @@[m [mdescribe("profile pages", () => {[m
+     expect(container.querySelector("pre")).toBeNull();[m
+   });[m
+ [m
+[32m+[m[32m  it("normalizes brand social handles without losing verification status", async () => {[m
+[32m+[m[32m    const mutateAsync = vi.fn().mockResolvedValue({});[m
+[32m+[m[32m    useUpdateProfileMock.mockReturnValue({ mutateAsync });[m
+[32m+[m[32m    useMyProfileMock.mockReturnValue({[m
+[32m+[m[32m      data: {[m
+[32m+[m[32m        role: "brand",[m
+[32m+[m[32m        brand: {[m
+[32m+[m[32m          id: "brand-1",[m
+[32m+[m[32m          company_name: "Good Goods",[m
+[32m+[m[32m          website: "https://example.com",[m
+[32m+[m[32m          logo_file_id: null,[m
+[32m+[m[32m          industry: "Beauty",[m
+[32m+[m[32m          city: "Mumbai",[m
+[32m+[m[32m          state: "Maharashtra",[m
+[32m+[m[32m          contact_name: "Asha Rao",[m
+[32m+[m[32m          contact_email: "asha@example.com",[m
+[32m+[m[32m          gstin: null,[m
+[32m+[m[32m          billing_address: {},[m
+[32m+[m[32m          description: "Independent skincare brand",[m
+[32m+[m[32m          social_handles: [[m
+[32m+[m[32m            {[m
+[32m+[m[32m              platform: "LinkedIn",[m
+[32m+[m[32m              handle: "https://linkedin.com/company/goodgoods",[m
+[32m+[m[32m           

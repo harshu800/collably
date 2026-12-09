@@ -99,6 +99,8 @@ export function DashboardNav({ role }: { role: Role }) {
     role === "creator"
       ? [
           { href: "/creator/overview", label: "Home", icon: LayoutDashboard },
+          { href: "/creators", label: "Discover", icon: UsersRound },
+          { href: "/creator/collaborations", label: "Collabs", icon: Handshake },
           { href: "/creator/payments", label: "Earnings", icon: CircleDollarSign },
           { href: "/creator/profile", label: "Profile", icon: UserRound },
         ]
@@ -106,6 +108,7 @@ export function DashboardNav({ role }: { role: Role }) {
         ? [
             { href: "/brand/overview", label: "Home", icon: LayoutDashboard },
             { href: "/brand/creators", label: "Creators", icon: UsersRound },
+            { href: "/brand/collaborations", label: "Collabs", icon: Handshake },
             { href: "/brand/payments", label: "Payments", icon: CircleDollarSign },
             { href: "/brand/profile", label: "Profile", icon: UserRound },
           ]
@@ -208,7 +211,7 @@ export function DashboardNav({ role }: { role: Role }) {
         </div>
       </aside>
 
-      <header className="fixed inset-x-0 top-0 z-40 flex h-[68px] items-center justify-between border-b border-line bg-cream/95 px-4 backdrop-blur md:hidden">
+      <header       className="fixed inset-x-0 top-0 z-40 flex h-[68px] items-center justify-between border-b border-line bg-cream/95 px-4 backdrop-blur md:hidden">
         <Link href="/" className="flex items-center gap-2" aria-label="Collably home">
           <span className="grid h-9 w-9 place-items-center rounded-[13px] bg-rose text-lg font-bold text-white">c</span>
           <span className="font-display text-[22px] font-semibold tracking-tight text-ink">
@@ -219,7 +222,7 @@ export function DashboardNav({ role }: { role: Role }) {
           <span className="rounded-full bg-rose-wash px-2.5 py-1 text-[11px] font-semibold text-rose-deep">{roleLabel}</span>
           <Link
             href={settingsHref}
-            aria-label="Notifications and settings"
+            aria-label="Settings"
             className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-white hover:text-ink"
           >
             <Bell size={19} aria-hidden="true" />

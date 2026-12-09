@@ -75,6 +75,7 @@ tmp/
 temp/
 .cache/
 *.bak
+.agents/
 # AI-generated development history
 .agents/
 
@@ -82,4 +83,3 @@ temp/
 .kiro/
 
 # Docker local files (keep Dockerfiles and compose file if needed)
-.agents/

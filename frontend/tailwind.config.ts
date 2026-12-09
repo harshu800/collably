@@ -20,6 +20,7 @@ const config: Config = {
           DEFAULT: "#FBF7F2",
           deep: "#F4ECE5",
           card: "#FFFFFF",
+          tint: "#FFF8F5",
         },
         rose: {
           DEFAULT: "#E8A7A0",
@@ -46,13 +47,17 @@ const config: Config = {
         display: ["Fraunces", "Iowan Old Style", "Palatino Linotype", "Georgia", "serif"],
       },
       borderRadius: {
+        control: "var(--radius-control)",
         card: "20px",
         "2.5xl": "1.25rem",
       },
+      spacing: {
+        page: "var(--space-page)",
+      },
       boxShadow: {
-        soft: "0 6px 20px rgba(43, 27, 34, 0.06)",
-        card: "0 12px 32px rgba(43, 27, 34, 0.08)",
-        lift: "0 16px 36px rgba(43, 27, 34, 0.11)",
+        soft: "var(--shadow-soft)",
+        card: "var(--shadow-card)",
+        lift: "var(--shadow-lift)",
       },
       transitionDuration: {
         180: "180ms",

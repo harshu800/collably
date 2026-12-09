@@ -6,6 +6,7 @@
   color-scheme: light;
   --color-background: #fbf7f2;
   --color-surface: #ffffff;
+  --color-surface-tint: #fff8f5;
   --color-ink: #2b1b22;
   --color-ink-soft: #49383f;
   --color-muted: #766a6f;
@@ -15,7 +16,12 @@
   --color-rose-wash: #fff0ed;
   --color-sage: #2f4a3a;
   --radius-card: 20px;
+  --radius-control: 12px;
+  --shadow-soft: 0 6px 20px rgba(43, 27, 34, 0.06);
   --shadow-card: 0 12px 32px rgba(43, 27, 34, 0.08);
+  --shadow-lift: 0 16px 36px rgba(43, 27, 34, 0.11);
+  --space-page: 24px;
+  --duration-ui: 180ms;
 }
 
 html,
@@ -31,6 +37,29 @@ body {
   background: var(--color-background);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dashboard-content {
+  animation: dashboard-enter var(--duration-ui) ease-out both;
+}
+
+@keyframes dashboard-enter {
+  from {
+    opacity: 0.75;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 ::selection {
@@ -62,5 +91,11 @@ button:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --space-page: 32px;
   }
 }

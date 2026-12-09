@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import DashboardLayout from "@/app/(dashboard)/layout";
 
 const mocks = vi.hoisted(() => ({
@@ -103,5 +103,50 @@ describe("creator dashboard onboarding gate", () => {
       "/brand/creators",
     );
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("shows five working creator destinations in the mobile navigation", () => {
+    mocks.profile.data.creator.is_onboarded = true;
+    render(
+      <DashboardLayout>
+        <p>Dashboard content</p>
+      </DashboardLayout>,
+    );
+
+    const mobileNav = within(
+      screen.getByRole("navigation", { name: "Mobile primary" }),
+    );
+    expect(mobileNav.getAllByRole("link")).toHaveLength(5);
+    expect(mobileNav.getByRole("link", { name: "Discover" })).toHaveAttribute(
+      "href",
+      "/creators",
+    );
+    expect(mobileNav.getByRole("link", { name: "Collabs" })).toHaveAttribute(
+      "href",
+      "/creator/collaborations",
+    );
+  });
+
+  it("shows five working brand destinations in the mobile navigation", () => {
+    mocks.pathname = "/brand/overview";
+    mocks.me.data.role = "brand";
+    render(
+      <DashboardLayout>
+        <p>Brand dashboard</p>
+      </DashboardLayout>,
+    );
+
+    const mobileNav = within(
+      screen.getByRole("navigation", { name: "Mobile primary" }),
+    );
+    expect(mobileNav.getAllByRole("link")).toHaveLength(5);
+    expect(mobileNav.getByRole("link", { name: "Creators" })).toHaveAttribute(
+      "href",
+      "/brand/creators",
+    );
+    expect(mobileNav.getByRole("link", { name: "Collabs" })).toHaveAttribute(
+      "href",
+      "/brand/collaborations",
+    );
   });
 });

@@ -282,10 +282,79 @@ describe("profile pages", () => {
     expect(screen.getByLabelText("Company name")).toHaveValue("Good Goods");
     expect(screen.getByLabelText("Contact name")).toHaveValue("Asha Rao");
     expect(screen.getByLabelText("Contact email")).toHaveValue("asha@example.com");
-    expect(screen.getByLabelText("Address line 1")).toHaveValue("12 Market Road");
     expect(screen.getByLabelText("Company city")).toHaveValue("Mumbai");
     expect(screen.getByLabelText("Instagram handle")).toHaveValue("@goodgoods");
+    expect(screen.queryByLabelText("GSTIN")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Address line 1")).not.toBeInTheDocument();
     expect(container.querySelector("pre")).toBeNull();
+  });
+
+  it("saves a brand profile with only its required company and contact fields", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    useUpdateProfileMock.mockReturnValue({ mutateAsync });
+    useMyProfileMock.mockReturnValue({
+      data: {
+        role: "brand",
+        brand: {
+          id: "brand-1",
+          company_name: "Good Goods",
+          website: null,
+          logo_file_id: null,
+          industry: "Beauty",
+          city: null,
+          state: null,
+          contact_name: "Asha Rao",
+          contact_email: "asha@example.com",
+          gstin: null,
+          billing_address: {},
+          description: null,
+          social_handles: [],
+          is_onboarded: true,
+        },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+
+    const { container } = render(<BrandProfilePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+
+    for (const field of ["Company name", "Industry", "Contact name", "Contact email"]) {
+      expect(screen.getByLabelText(field)).toBeRequired();
+    }
+    expect(screen.getByLabelText("Company city")).toHaveValue("");
+    expect(screen.getByLabelText("Company state")).toHaveValue("");
+    expect(screen.getByLabelText("Website")).toHaveValue("");
+    expect(screen.getByLabelText("Instagram handle")).toHaveValue("");
+
+    fireEvent.change(screen.getByLabelText("Company name"), {
+      target: { value: "  " },
+    });
+    fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByText(
+      "Company name, industry, contact name, and contact email are required.",
+    )).toBeInTheDocument();
+    expect(mutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Company name"), {
+      target: { value: "Good Goods" },
+    });
+    fireEvent.submit(container.querySelector("form")!);
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      company_name: "Good Goods",
+      industry: "Beauty",
+      contact_name: "Asha Rao",
+      contact_email: "asha@example.com",
+      city: null,
+      state: null,
+      website: null,
+      social_handles: [],
+    });
+    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty("gstin");
+    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty("billing_address");
   });
 
   it("uploads a brand logo and saves it to the brand profile", async () => {

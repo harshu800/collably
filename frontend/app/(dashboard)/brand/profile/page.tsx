@@ -35,7 +35,6 @@ function BrandProfileEditor({
   const [website, setWebsite] = React.useState(profile.website ?? "");
   const [contactName, setContactName] = React.useState(profile.contact_name ?? "");
   const [contactEmail, setContactEmail] = React.useState(profile.contact_email ?? "");
-  const [gstin, setGstin] = React.useState(profile.gstin ?? "");
   const [description, setDescription] = React.useState(profile.description ?? "");
   const [instagram, setInstagram] = React.useState(
     profile.social_handles?.find(
@@ -55,16 +54,6 @@ function BrandProfileEditor({
   const [newSocialPlatform, setNewSocialPlatform] = React.useState("");
   const [newSocialHandle, setNewSocialHandle] = React.useState("");
   const [uploadingLogo, setUploadingLogo] = React.useState(false);
-  const [line1, setLine1] = React.useState(profile.billing_address.line1 ?? "");
-  const [line2, setLine2] = React.useState(profile.billing_address.line2 ?? "");
-  const [city, setCity] = React.useState(profile.billing_address.city ?? "");
-  const [state, setState] = React.useState(profile.billing_address.state ?? "");
-  const [postalCode, setPostalCode] = React.useState(
-    profile.billing_address.postal_code ?? "",
-  );
-  const [country, setCountry] = React.useState(
-    profile.billing_address.country ?? "IN",
-  );
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [saved, setSaved] = React.useState(false);
@@ -73,14 +62,13 @@ function BrandProfileEditor({
     event.preventDefault();
     setError(null);
     setSaved(false);
-    const addressFields = [line1, city, state, postalCode];
-    const hasAddress = [line1, line2, city, state, postalCode].some((value) =>
-      value.trim(),
-    );
-    if (hasAddress && addressFields.some((value) => !value.trim())) {
-      setError(
-        "Complete address line, city, state, and postal code, or clear the address fields.",
-      );
+    if (
+      !companyName.trim() ||
+      !industry.trim() ||
+      !contactName.trim() ||
+      !contactEmail.trim()
+    ) {
+      setError("Company name, industry, contact name, and contact email are required.");
       return;
     }
 
@@ -95,7 +83,6 @@ function BrandProfileEditor({
         website: website.trim() || null,
         contact_name: contactName.trim() || null,
         contact_email: contactEmail.trim() || null,
-        gstin: gstin.trim() || null,
         description: description.trim() || null,
         social_handles: normalizeSocialHandles([
           ...otherSocials,
@@ -110,18 +97,6 @@ function BrandProfileEditor({
               ]
             : []),
         ]),
-        ...(hasAddress
-          ? {
-              billing_address: {
-                line1: line1.trim(),
-                line2: line2.trim() || null,
-                city: city.trim(),
-                state: state.trim(),
-                postal_code: postalCode.trim(),
-                country: country.trim().toUpperCase() || "IN",
-              },
-            }
-          : {}),
       });
       setSaved(true);
     } catch (e) {
@@ -168,6 +143,7 @@ function BrandProfileEditor({
           <label className="flex flex-col gap-1 text-sm font-medium">
             Company name
             <Input
+              required
               maxLength={200}
               value={companyName}
               onChange={(event) => setCompanyName(event.target.value)}
@@ -177,6 +153,7 @@ function BrandProfileEditor({
           <label className="flex flex-col gap-1 text-sm font-medium">
             Industry
             <Input
+              required
               maxLength={120}
               value={industry}
               onChange={(event) => setIndustry(event.target.value)}
@@ -210,17 +187,9 @@ function BrandProfileEditor({
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
-            GSTIN
-            <Input
-              maxLength={15}
-              value={gstin}
-              onChange={(event) => setGstin(event.target.value.toUpperCase())}
-              placeholder="15-character GSTIN"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
             Contact name
             <Input
+              required
               maxLength={200}
               value={contactName}
               onChange={(event) => setContactName(event.target.value)}
@@ -229,6 +198,7 @@ function BrandProfileEditor({
           <label className="flex flex-col gap-1 text-sm font-medium">
             Contact email
             <Input
+              required
               type="email"
               maxLength={320}
               value={contactEmail}
@@ -353,63 +323,6 @@ function BrandProfileEditor({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Billing address</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
-            Address line 1
-            <Input
-              maxLength={200}
-              value={line1}
-              onChange={(event) => setLine1(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
-            Address line 2
-            <Input
-              maxLength={200}
-              value={line2}
-              onChange={(event) => setLine2(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            City
-            <Input
-              maxLength={120}
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            State
-            <Input
-              maxLength={120}
-              value={state}
-              onChange={(event) => setState(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Postal code
-            <Input
-              maxLength={20}
-              value={postalCode}
-              onChange={(event) => setPostalCode(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Country code
-            <Input
-              maxLength={2}
-              value={country}
-              onChange={(event) => setCountry(event.target.value.toUpperCase())}
-              placeholder="IN"
-            />
-          </label>
-        </CardContent>
-      </Card>
-
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {saved ? <Alert tone="success">Profile saved.</Alert> : null}
       <div className="flex flex-wrap gap-2">
@@ -429,14 +342,7 @@ function BrandProfileEditor({
             setWebsite(profile.website ?? "");
             setContactName(profile.contact_name ?? "");
             setContactEmail(profile.contact_email ?? "");
-            setGstin(profile.gstin ?? "");
             setDescription(profile.description ?? "");
-            setLine1(profile.billing_address.line1 ?? "");
-            setLine2(profile.billing_address.line2 ?? "");
-            setCity(profile.billing_address.city ?? "");
-            setState(profile.billing_address.state ?? "");
-            setPostalCode(profile.billing_address.postal_code ?? "");
-            setCountry(profile.billing_address.country ?? "IN");
             setInstagram(
               profile.social_handles?.find(
                 (item) => item.platform.toLowerCase() === "instagram",

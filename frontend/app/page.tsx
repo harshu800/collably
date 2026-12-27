@@ -1,7 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Instagram, Plus } from "lucide-react";
-import { creators } from "@/data/creators";
+import { useQuery } from "@tanstack/react-query";
+import { Avatar } from "@/components/ui/avatar";
+import { apiFetch, buildUrl, publicFileUrl } from "@/lib/api/client";
+import type { CreatorList } from "@/lib/api/types";
+import { formatDisplayText } from "@/lib/format-text";
+
+const PUBLIC_CREATORS_URL = "/api/public-creators";
 
 const faqs = [
   ["Is it free for creators?", "Joining Collably and creating a profile is free for creators."],
@@ -11,15 +19,31 @@ const faqs = [
 ];
 
 export default function HomePage() {
+  const creatorQuery = useQuery({
+    queryKey: ["homepage", "public-creators"],
+    queryFn: () =>
+      apiFetch<CreatorList>(
+        new URL(PUBLIC_CREATORS_URL, window.location.origin).toString(),
+      ),
+    staleTime: 60_000,
+  });
+  const publicCreators = creatorQuery.data?.items ?? [];
+  const featuredCreator = publicCreators[0];
+  const creatorName = featuredCreator?.display_name?.trim() || "Creator";
+  const creatorInitial =
+    creatorName.split(/\s+/).map((part) => part[0]?.toUpperCase()).join("").slice(0, 2) ||
+    "C";
+
   return (
     <main className="overflow-hidden bg-[#fbf8f3] text-[#252b25]">
       <header className="border-b border-[#e5e3dc] bg-[#fbfaf7]">
         <div className="mx-auto flex h-[70px] max-w-[1280px] items-center justify-between px-5 sm:px-8">
           <Link href="/" className="font-display text-xl font-bold text-[#255a43]">Collably</Link>
           <nav className="hidden items-center gap-8 text-sm font-semibold text-[#4d5650] md:flex" aria-label="Main navigation">
-            <Link href="#how-it-works" className="hover:text-[#255a43]">How it works</Link>
-            <Link href="#creators" className="hover:text-[#255a43]">Creators &amp; brands</Link>
-            <Link href="#faq" className="hover:text-[#255a43]">FAQ</Link>
+            <a href="#how-it-works" className="hover:text-[#255a43]">How it works</a>
+            <a href="#creators" className="hover:text-[#255a43]">Creators &amp; brands</a>
+            <Link href="/free" className="hover:text-[#255a43]">Free tools</Link>
+            <a href="#faq" className="hover:text-[#255a43]">FAQ</a>
           </nav>
           <Link href="/sign-up" className="rounded-md bg-[#214e3d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#173a2e]">
             Join free as a creator
@@ -53,29 +77,23 @@ export default function HomePage() {
 
         <div className="relative mx-auto h-[360px] w-full max-w-[480px] sm:h-[390px]">
           <div className="absolute left-[5%] top-6 h-[300px] w-[58%] overflow-hidden rounded-[52px] bg-[#eadfd2] sm:h-[330px]">
-            <div
-              className="h-full w-full"
-              style={{
-                backgroundImage: "url('/images/hero-creators.png')",
-                backgroundPosition: "0% 50%",
-                backgroundSize: "200% 100%",
-                backgroundRepeat: "no-repeat",
-              }}
-              role="img"
-              aria-label="Portrait of a creator"
+            <Image
+              src="/images/hero-creator-left.png"
+              alt="Beauty creator portrait"
+              width={400}
+              height={660}
+              className="h-full w-full object-cover object-center"
+              priority
             />
           </div>
           <div className="absolute right-0 top-14 h-[220px] w-[38%] rotate-[-2deg] overflow-hidden rounded-[30px] border-[7px] border-white bg-[#e4d8c8] shadow-[0_16px_30px_rgba(43,27,34,0.12)] sm:h-[250px]">
-            <div
-              className="h-full w-full"
-              style={{
-                backgroundImage: "url('/images/hero-creators.png')",
-                backgroundPosition: "100% 50%",
-                backgroundSize: "200% 100%",
-                backgroundRepeat: "no-repeat",
-              }}
-              role="img"
-              aria-label="Portrait of a creator"
+            <Image
+              src="/images/hero-creator-right.png"
+              alt="Beauty creator portrait"
+              width={280}
+              height={440}
+              className="h-full w-full object-cover object-center"
+              priority
             />
           </div>
           <div className="absolute bottom-0 left-[17%] rounded-2xl border border-[#ece2d9] bg-white px-4 py-3 shadow-[0_14px_30px_rgba(43,27,34,0.12)]">
@@ -88,51 +106,133 @@ export default function HomePage() {
 
       <section className="mx-auto max-w-[1280px] px-5 pb-16 sm:px-8">
         <div className="grid gap-5 md:grid-cols-2">
-          <article className="relative min-h-[220px] overflow-hidden rounded-[20px] bg-[#dfece3] p-6 sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#3d7660]">🧴 Skincare</p>
-            <h2 className="mt-3 font-display text-3xl font-bold">Skincare creators</h2>
-            <p className="mt-3 max-w-[280px] text-sm leading-6 text-[#5f6d65]">Routines, sunscreen tests and honest reviews.</p>
-            <Link href="/sign-up" className="mt-6 inline-flex rounded-lg border border-[#b9c8bc] bg-white px-4 py-2.5 text-sm font-bold text-[#234d3e]">
+          <article className="group relative min-h-[280px] overflow-hidden rounded-[20px] bg-[#dfece3] p-6 shadow-lg transition-all duration-300 hover:shadow-2xl sm:p-8">
+            <div className="relative z-10 max-w-[58%]">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#3d7660]">🧴 Skincare</p>
+              <h2 className="mt-3 font-display text-3xl font-bold">Skincare creators</h2>
+              <p className="mt-3 text-sm leading-6 text-[#5f6d65]">Routines, sunscreen tests and honest reviews.</p>
+            <Link href="/sign-up" className="mt-6 inline-flex rounded-lg border border-[#b9c8bc] bg-white px-4 py-2.5 text-sm font-bold text-[#234d3e] shadow-sm transition-all hover:scale-105 hover:shadow-md">
               Join as a creator <ArrowRight className="ml-2 inline" size={14} />
             </Link>
-            <div className="absolute bottom-[-30px] right-[-10px] h-[190px] w-[170px] rounded-t-[55px] bg-[#c9d6c8] opacity-80" />
+            </div>
+            <div className="absolute inset-y-0 right-0 w-[42%] max-w-[200px] transition-transform duration-300 group-hover:scale-105">
+              <Image 
+                src="/images/skincare-creator.png" 
+                alt="Skincare creator" 
+                width={400} 
+                height={900} 
+                className="h-full w-full object-contain object-bottom drop-shadow-2xl" 
+                style={{
+                  filter: 'drop-shadow(0 25px 50px rgba(0, 0, 0, 0.15))'
+                }}
+              />
+            </div>
           </article>
-          <article className="relative min-h-[220px] overflow-hidden rounded-[20px] bg-[#f4d9d6] p-6 sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#9a4f58]">💄 Beauty</p>
-            <h2 className="mt-3 font-display text-3xl font-bold">Beauty creators</h2>
-            <p className="mt-3 max-w-[280px] text-sm leading-6 text-[#6e6264]">Makeup, haircare and get-ready-with-me videos.</p>
-            <Link href="/sign-up" className="mt-6 inline-flex rounded-lg border border-[#dec1c0] bg-white px-4 py-2.5 text-sm font-bold text-[#234d3e]">
+          <article className="group relative min-h-[280px] overflow-hidden rounded-[20px] bg-[#f4d9d6] p-6 shadow-lg transition-all duration-300 hover:shadow-2xl sm:p-8">
+            <div className="relative z-10 max-w-[58%]">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#9a4f58]">💄 Beauty</p>
+              <h2 className="mt-3 font-display text-3xl font-bold">Beauty creators</h2>
+              <p className="mt-3 text-sm leading-6 text-[#6e6264]">Makeup, haircare and get-ready-with-me videos.</p>
+            <Link href="/sign-up" className="mt-6 inline-flex rounded-lg border border-[#dec1c0] bg-white px-4 py-2.5 text-sm font-bold text-[#234d3e] shadow-sm transition-all hover:scale-105 hover:shadow-md">
               Join as a creator <ArrowRight className="ml-2 inline" size={14} />
             </Link>
-            <div className="absolute bottom-[-35px] right-[-5px] h-[190px] w-[170px] rounded-t-[55px] bg-[#efcbc6] opacity-90" />
+            </div>
+            <div className="absolute inset-y-0 right-0 w-[42%] max-w-[200px] transition-transform duration-300 group-hover:scale-105">
+              <Image 
+                src="/images/beauty-creator.png" 
+                alt="Beauty creator" 
+                width={400} 
+                height={900} 
+                className="h-full w-full object-contain object-bottom drop-shadow-2xl" 
+                style={{
+                  filter: 'drop-shadow(0 25px 50px rgba(0, 0, 0, 0.15))'
+                }}
+              />
+            </div>
           </article>
         </div>
       </section>
 
       <section id="creators" className="mx-auto max-w-[1280px] px-5 pb-16 sm:px-8">
-        <h2 className="font-display text-3xl font-bold">Our first creators <span aria-hidden="true">👋</span></h2>
-        <p className="mt-2 text-sm text-[#697078]">Meet the creators opening the Collably community.</p>
+        <h2 className="font-display text-3xl font-bold">Creators on Collably <span aria-hidden="true">👋</span></h2>
+        <p className="mt-2 text-sm text-[#697078]">Public Collably creator profiles.</p>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {creators.map((creator) => (
-            <article key={creator.instagramHandle} className="overflow-hidden rounded-[18px] border border-[#e5e1d8] bg-white">
-              <div className="aspect-[5/6] overflow-hidden bg-[#eef0e8]">
-                <Image src={creator.photo} alt="" width={600} height={720} className="h-full w-full object-cover" />
-              </div>
-              <div className="p-3">
-                <h3 className="truncate text-sm font-bold">{creator.name}</h3>
-                <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-4 text-[#697078]">{creator.niche}</p>
-                <a
-                  href={`https://www.instagram.com/${creator.instagramHandle.replace(/^@/, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#23533f]"
-                  aria-label={`View ${creator.name} on Instagram`}
-                >
-                  <Instagram size={13} /> @{creator.instagramHandle.replace(/^@/, "")}
-                </a>
-              </div>
-            </article>
-          ))}
+          {creatorQuery.isLoading ? (
+            <p className="col-span-full text-sm text-[#697078]">Loading public Collably creators…</p>
+          ) : creatorQuery.isError ? (
+            <div className="col-span-full text-sm text-[#697078]" role="alert">
+              <p>Couldn&apos;t load Collably creator profiles.</p>
+              <button type="button" className="mt-2 font-semibold text-[#23533f] underline" onClick={() => void creatorQuery.refetch()}>
+                Try again
+              </button>
+            </div>
+          ) : publicCreators.length ? (
+            publicCreators.map((creator) => {
+              const name = creator.display_name?.trim() || "Creator";
+              const initials =
+                name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "C";
+              const instagram = creator.social_handles.find(
+                (social) => social.platform.toLowerCase() === "instagram",
+              );
+              const handle = instagram?.handle.replace(/^@+/, "");
+              const followerCount =
+                typeof instagram?.follower_count === "number"
+                  ? instagram.follower_count
+                  : null;
+
+              return (
+                <article key={creator.id} className="overflow-hidden rounded-[18px] border border-[#e5e1d8] bg-white">
+                  <div className="aspect-[5/6] overflow-hidden bg-[#eef0e8]">
+                    <Avatar
+                      initials={initials}
+                      imageUrl={
+                        creator.avatar_file_id
+                          ? publicFileUrl(creator.avatar_file_id)
+                          : null
+                      }
+                      alt={`${name} profile photo`}
+                      className="h-full w-full rounded-none border-0 text-4xl ring-0"
+                    />
+                  </div>
+                  <div className="p-3">
+                    <h3 className="truncate text-sm font-bold">{name}</h3>
+                    <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-4 text-[#697078]">
+                      {creator.niches.length
+                        ? creator.niches.map(formatDisplayText).join(", ")
+                        : "Collably creator"}
+                    </p>
+                    {handle ? (
+                      <a
+                        href={`https://www.instagram.com/${encodeURIComponent(handle)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#23533f]"
+                        aria-label={`View ${name} on Instagram`}
+                      >
+                        <Instagram size={13} /> @{handle}
+                      </a>
+                    ) : (
+                      <Link
+                        href={`/creators/${creator.id}`}
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#23533f]"
+                      >
+                        View profile
+                      </Link>
+                    )}
+                    <p className="mt-2 text-xs text-[#697078]">
+                      {followerCount === null
+                        ? "Follower count not provided"
+                        : `${followerCount.toLocaleString("en-IN")} followers`}
+                    </p>
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            <p className="col-span-full text-sm text-[#697078]">
+              No public Collably creator profiles yet.
+            </p>
+          )}
           <Link href="/sign-up" className="flex min-h-[240px] flex-col overflow-hidden rounded-[18px] border border-[#e5e1d8] bg-[#f8f8f4] sm:min-h-[280px]">
             <div className="grid flex-1 place-items-center bg-[#eaf0e9]"><Plus size={32} className="text-[#25604a]" /></div>
             <div className="p-3"><p className="text-sm font-bold">Your profile</p><p className="mt-1 text-xs text-[#697078]">Skincare or beauty UGC</p></div>

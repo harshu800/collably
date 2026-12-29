@@ -15,9 +15,14 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Use a syntactically valid Clerk test key for build-time rendering
+  // This allows pages to prerender even without real credentials
+  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || 
+    "pk_test_Y29sbGFibHktYnVpbGQtcGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA==";
+  
   return (
     <ClerkProvider
-      publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+      publishableKey={publishableKey}
       appearance={{
         variables: {
           colorPrimary: "#344B35",

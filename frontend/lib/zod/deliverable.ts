@@ -16,7 +16,7 @@ export type DeliverableSubmitInput = z.infer<typeof deliverableSubmitSchema>;
 
 export const revisionRequestSchema = z.object({
   note: z
-    .string({ required_error: "Add a short note so the creator knows what to change." })
+    .string()
     .trim()
     .min(1, "Add a short note so the creator knows what to change.")
     .max(2000),

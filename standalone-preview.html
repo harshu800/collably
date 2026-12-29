@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collably - Live Creators from Railway</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+            background: #fbf8f3;
+            color: #252b25;
+        }
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        .avatar-gradient {
+            background: linear-gradient(135deg, #e7efe5 0%, #f4d9d6 100%);
+        }
+    </style>
+</head>
+<body>
+    <!-- Live Indicator -->
+    <div class="fixed top-4 right-4 bg-green-700 text-white px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 z-50">
+        <span class="w-2 h-2 bg-green-300 rounded-full pulse"></span>
+        LIVE FROM RAILWAY
+    </div>
+
+    <!-- Header -->
+    <header class="border-b border-[#e5e3dc] bg-[#fbfaf7]">
+        <div class="mx-auto flex h-[70px] max-w-[1280px] items-center justify-between px-5 sm:px-8">
+            <div class="font-bold text-xl text-[#255a43]">Collably</div>
+            <button class="rounded-md bg-[#214e3d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#173a2e]">
+                Join free as a creator
+            </button>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="mx-auto max-w-[1280px] px-5 py-14 sm:px-8">
+        <div class="mb-6 w-fit rounded-full bg-[#e7efe5] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#2d6048]">
+            🧴 Skincare & beauty collabs · India
+        </div>
+        <h1 class="max-w-[620px] text-4xl sm:text-5xl lg:text-6xl font-black leading-[0.98] tracking-tight">
+            Small brands.<br>
+            <span class="text-[#245b43]">Small creators.</span><br>
+            One clear deal.
+        </h1>
+        <p class="mt-6 max-w-[500px] text-base leading-7 text-[#697078]">
+            Collably is new. We are signing up our first skincare and beauty creators and brands.
+        </p>
+    </section>
+
+    <!-- Creators Section -->
+    <section class="mx-auto max-w-[1280px] px-5 pb-16 sm:px-8">
+        <h2 class="text-3xl font-bold">Creators on Collably 👋</h2>
+        <p class="mt-2 text-sm text-[#697078]">Public Collably creator profiles - loaded live from Railway database.</p>
+        
+        <!-- Loading State -->
+        <div id="loading" class="mt-8 text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-[#214e3d] border-t-transparent"></div>
+            <p class="mt-4 text-[#697078] font-medium">Fetching real creators from Railway PostgreSQL...</p>
+        </div>
+
+        <!-- Creators Grid -->
+        <div id="creators-grid" class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 hidden"></div>
+
+        <!-- Error State -->
+        <div id="error" class="mt-8 text-center py-12 hidden">
+            <p class="text-red-600 font-semibold text-lg">❌ Failed to load creators</p>
+            <p class="mt-2 text-sm text-[#697078]" id="error-message"></p>
+            <button onclick="loadCreators()" class="mt-4 px-6 py-3 bg-[#214e3d] text-white rounded-lg hover:bg-[#173a2e] font-semibold">
+                🔄 Try Again
+            </button>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <div class="bg-[#164a3a] px-5 py-12 text-center text-white">
+        <h2 class="text-3xl font-bold">Be one of the first. 💚</h2>
+        <p class="mt-3 text-sm text-[#dce7df]">Tell us what you make or sell. We are still building Collably.</p>
+        <button class="mt-6 inline-flex items-center rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#244a3a] hover:shadow-lg transition-shadow">
+            Get started →
+        </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-[#1d2f29] text-white">
+        <div class="mx-auto max-w-[1280px] px-5 py-8 sm:px-8">
+            <div class="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+                <div>
+                    <p class="text-lg font-bold">Collably</p>
+                    <p class="mt-1 text-xs text-[#aebbb5]">Better beauty collaborations, made simpler.</p>
+                </div>
+                <a href="https://www.instagram.com/collably.marketplace" target="_blank" class="text-xs text-[#dce5df] hover:underline">
+                    Instagram: @collably.marketplace
+                </a>
+            </div>
+            <div class="mt-6 pt-6 border-t border-[#2d4039] text-center">
+                <p class="text-xs text-[#aebbb5]">
+                    Data loaded from: <span class="text-[#7FB069] font-mono">https://collablyy-production.up.railway.app</span>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Try local proxy first, fallback to direct Railway (may have CORS issues)
+        const RAILWAY_API = window.location.protocol === 'file:' 
+            ? 'https://collablyy-production.up.railway.app/api/v1/creators?page=1&page_size=6'
+            : '/api/creators';
+        
+        function getInitials(name) {
+            if (!name) return 'C';
+            return name.split(/\s+/)
+                .slice(0, 2)
+                .map(part => part[0]?.toUpperCase())
+                .join('') || 'C';
+        }
+
+        function formatFollowers(count) {
+            if (!count && count !== 0) return 'Follower count not provided';
+            return `${count.toLocaleString('en-IN')} followers`;
+        }
+
+        function createCreatorCard(creator) {
+            const initials = getInitials(creator.display_name);
+            const instagram = creator.social_handles?.find(s => s.platform.toLowerCase() === 'instagram');
+            const handle = instagram?.handle?.replace(/^@+/, '');
+            const followers = instagram?.follower_count;
+            const niches = creator.niches?.length ? creator.niches.join(', ') : 'Collably creator';
+            
+            const avatarUrl = creator.avatar_file_id 
+                ? `https://collablyy-production.up.railway.app/api/v1/files/public/${encodeURIComponent(creator.avatar_file_id)}`
+                : null;
+
+            return `
+                <article class="overflow-hidden rounded-[18px] border border-[#e5e1d8] bg-white hover:shadow-lg transition-all duration-200 hover:-translate-y-1">
+                    <div class="aspect-[5/6] overflow-hidden ${avatarUrl ? '' : 'avatar-gradient'}">
+                        ${avatarUrl ? `
+                            <img src="${avatarUrl}" 
+                                 alt="${creator.display_name}" 
+                                 class="h-full w-full object-cover"
+                                 onerror="this.parentElement.innerHTML='<div class=\\'h-full w-full flex items-center justify-center text-4xl font-bold text-[#214e3d] avatar-gradient\\'>${initials}</div>';">
+                        ` : `
+                            <div class="h-full w-full flex items-center justify-center text-4xl font-bold text-[#214e3d]">
+                                ${initials}
+                            </div>
+                        `}
+                    </div>
+                    <div class="p-3">
+                        <h3 class="truncate text-sm font-bold">${creator.display_name || 'Creator'}</h3>
+                        <p class="mt-1 line-clamp-2 min-h-9 text-xs leading-4 text-[#697078]">
+                            ${niches}
+                        </p>
+                        ${handle ? `
+                            <a href="https://www.instagram.com/${encodeURIComponent(handle)}" 
+                               target="_blank" 
+                               rel="noreferrer"
+                               class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#23533f] hover:underline">
+                                📷 @${handle}
+                            </a>
+                        ` : `
+                            <span class="mt-2 inline-block text-xs text-[#697078]">Instagram not provided</span>
+                        `}
+                        <p class="mt-2 text-xs text-[#697078]">
+                            ${formatFollowers(followers)}
+                        </p>
+                    </div>
+                </article>
+            `;
+        }
+
+        async function loadCreators() {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const errorMessage = document.getElementById('error-message');
+            const grid = document.getElementById('creators-grid');
+
+            loading.classList.remove('hidden');
+            error.classList.add('hidden');
+            grid.classList.add('hidden');
+
+            try {
+                console.log('🚀 Fetching creators from Railway...');
+                const response = await fetch(RAILWAY_API);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log(`✅ Loaded ${data.total} creators from Railway database`);
+                console.log('Creators:', data.items.map(c => c.display_name).join(', '));
+                
+                loading.classList.add('hidden');
+                grid.classList.remove('hidden');
+
+                // Create creator cards
+                const cards = data.items.map(createCreatorCard).join('');
+                
+                // Add "Join" card
+                const joinCard = `
+                    <div class="flex min-h-[240px] flex-col overflow-hidden rounded-[18px] border border-[#e5e1d8] bg-[#f8f8f4] sm:min-h-[280px] hover:shadow-lg transition-all duration-200 hover:-translate-y-1 cursor-pointer">
+                        <div class="grid flex-1 place-items-center bg-[#eaf0e9]">
+                            <span class="text-5xl text-[#25604a]">+</span>
+                        </div>
+                        <div class="p-3">
+                            <p class="text-sm font-bold">Your profile</p>
+                            <p class="mt-1 text-xs text-[#697078]">Skincare or beauty UGC</p>
+                        </div>
+                    </div>
+                `;
+
+                grid.innerHTML = cards + joinCard;
+                
+            } catch (err) {
+                console.error('❌ Failed to load creators:', err);
+                loading.classList.add('hidden');
+                error.classList.remove('hidden');
+                errorMessage.textContent = err.message;
+            }
+        }
+
+        // Load immediately
+        loadCreators();
+    </script>
+</body>
+</html>

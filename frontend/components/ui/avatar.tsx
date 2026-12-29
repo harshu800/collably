@@ -17,7 +17,7 @@ export function Avatar({
       role={imageUrl ? "img" : undefined}
       aria-label={imageUrl ? alt ?? "Profile photo" : undefined}
       className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white bg-rose-pale bg-cover bg-center text-sm font-semibold uppercase text-rose-deep ring-1 ring-line",
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white bg-rose-pale text-sm font-semibold uppercase text-rose-deep ring-1 ring-line",
         className,
       )}
       aria-hidden={imageUrl ? undefined : "true"}
@@ -25,6 +25,9 @@ export function Avatar({
         imageUrl
           ? {
               backgroundImage: `url("${imageUrl.replace(/["\\]/g, "")}")`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
             }
           : undefined
       }

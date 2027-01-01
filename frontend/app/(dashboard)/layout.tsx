@@ -99,6 +99,20 @@ export default function DashboardLayout({
     profileCompletion?.isComplete ?? true,
   );
 
+  // Debug logging - remove after verification
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === "development" && profileCompletion) {
+      console.log("🔔 Profile Completion Debug:", {
+        role: meQuery.data?.role,
+        percent: profileCompletion.percent,
+        isComplete: profileCompletion.isComplete,
+        missingItems: profileCompletion.missingItems,
+        isDismissed: shouldHideNotification,
+        willShowNotification: !shouldHideNotification && !profileCompletion.isComplete,
+      });
+    }
+  }, [profileCompletion, shouldHideNotification, meQuery.data?.role]);
+
   React.useEffect(() => {
     if (meQuery.data && meQuery.data.role === null) {
       router.replace("/onboarding");

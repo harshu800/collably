@@ -10,6 +10,12 @@ import { DashboardNav } from "@/components/layout/DashboardNav";
 import { LoadingState } from "@/components/states/LoadingState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { Button } from "@/components/ui/button";
+import { ProfileCompletionNotification } from "@/components/notifications/ProfileCompletionNotification";
+import {
+  getCreatorProfileCompletion,
+  getBrandProfileCompletion,
+} from "@/lib/profile-completion";
+import { useProfileCompletionDismissal } from "@/lib/hooks/useProfileCompletionDismissal";
 
 type Role = "creator" | "brand" | "admin";
 
@@ -50,12 +56,48 @@ export default function DashboardLayout({
     queryFn: () => api.get<MeOut>("/users/me"),
     enabled: Boolean(isLoaded && isSignedIn),
   });
-  const creatorProfileQuery = useMyProfile({
+  const profileQuery = useMyProfile({
     enabled: Boolean(
-      isLoaded && isSignedIn && meQuery.data?.role === "creator",
+      isLoaded && isSignedIn && (meQuery.data?.role === "creator" || meQuery.data?.role === "brand"),
     ),
   });
   const isCreatorOnboarding = pathname === "/creator/onboarding";
+
+  // Calculate profile completion for creators and brands
+  const creatorCompletion = React.useMemo(() => {
+    if (meQuery.data?.role !== "creator" || !profileQuery.data?.creator) {
+      return null;
+    }
+    return getCreatorProfileCompletion({
+      avatar_file_id: profileQuery.data.creator.avatar_file_id,
+      display_name: profileQuery.data.creator.display_name,
+      bio: profileQuery.data.creator.bio,
+      niches: profileQuery.data.creator.niches,
+      languages: profileQuery.data.creator.languages,
+      social_handles: profileQuery.data.creator.social_handles,
+      portfolio_links: profileQuery.data.creator.portfolio_links,
+    });
+  }, [meQuery.data?.role, profileQuery.data?.creator]);
+
+  const brandCompletion = React.useMemo(() => {
+    if (meQuery.data?.role !== "brand" || !profileQuery.data?.brand) {
+      return null;
+    }
+    return getBrandProfileCompletion({
+      logo_file_id: profileQuery.data.brand.logo_file_id,
+      company_name: profileQuery.data.brand.company_name,
+      industry: profileQuery.data.brand.industry,
+      contact_name: profileQuery.data.brand.contact_name,
+      contact_email: profileQuery.data.brand.contact_email,
+    });
+  }, [meQuery.data?.role, profileQuery.data?.brand]);
+
+  const profileCompletion = creatorCompletion || brandCompletion;
+  
+  const [shouldHideNotification, dismissNotification] = useProfileCompletionDismissal(
+    meQuery.data?.id ?? "",
+    profileCompletion?.isComplete ?? true,
+  );
 
   React.useEffect(() => {
     if (meQuery.data && meQuery.data.role === null) {
@@ -64,18 +106,18 @@ export default function DashboardLayout({
   }, [meQuery.data, router]);
 
   React.useEffect(() => {
-    if (meQuery.data?.role !== "creator" || creatorProfileQuery.isLoading) return;
-    if (creatorProfileQuery.isError) return;
-    const onboarded = creatorProfileQuery.data?.creator?.is_onboarded === true;
+    if (meQuery.data?.role !== "creator" || profileQuery.isLoading) return;
+    if (profileQuery.isError) return;
+    const onboarded = profileQuery.data?.creator?.is_onboarded === true;
     if (!onboarded && !isCreatorOnboarding) {
       router.replace("/creator/onboarding");
     } else if (onboarded && isCreatorOnboarding) {
       router.replace("/creator/overview");
     }
   }, [
-    creatorProfileQuery.data,
-    creatorProfileQuery.isError,
-    creatorProfileQuery.isLoading,
+    profileQuery.data,
+    profileQuery.isError,
+    profileQuery.isLoading,
     isCreatorOnboarding,
     meQuery.data?.role,
     router,
@@ -85,7 +127,7 @@ export default function DashboardLayout({
     !isLoaded ||
     meQuery.isLoading ||
     !isSignedIn ||
-    (meQuery.data?.role === "creator" && creatorProfileQuery.isLoading)
+    ((meQuery.data?.role === "creator" || meQuery.data?.role === "brand") && profileQuery.isLoading)
   ) {
     return (
       <main className="mx-auto max-w-3xl p-10">
@@ -109,12 +151,23 @@ export default function DashboardLayout({
 
   const me = meQuery.data;
 
-  if (me.role === "creator" && creatorProfileQuery.isError) {
+  if (me.role === "creator" && profileQuery.isError) {
     return (
       <main className="mx-auto max-w-3xl p-10">
         <ErrorState
           description="Could not check your creator profile."
-          onRetry={() => creatorProfileQuery.refetch()}
+          onRetry={() => profileQuery.refetch()}
+        />
+      </main>
+    );
+  }
+
+  if (me.role === "brand" && profileQuery.isError) {
+    return (
+      <main className="mx-auto max-w-3xl p-10">
+        <ErrorState
+          description="Could not check your brand profile."
+          onRetry={() => profileQuery.refetch()}
         />
       </main>
     );
@@ -151,7 +204,7 @@ export default function DashboardLayout({
   if (
     me.role === "creator" &&
     !isCreatorOnboarding &&
-    creatorProfileQuery.data?.creator?.is_onboarded !== true
+    profileQuery.data?.creator?.is_onboarded !== true
   ) {
     return (
       <main className="mx-auto max-w-3xl p-10">
@@ -163,7 +216,7 @@ export default function DashboardLayout({
   if (
     me.role === "creator" &&
     isCreatorOnboarding &&
-    creatorProfileQuery.data?.creator?.is_onboarded === true
+    profileQuery.data?.creator?.is_onboarded === true
   ) {
     return (
       <main className="mx-auto max-w-3xl p-10">
@@ -172,11 +225,28 @@ export default function DashboardLayout({
     );
   }
 
+  // Show profile completion notification for creators and brands (not admins)
+  const showNotification =
+    !shouldHideNotification &&
+    profileCompletion &&
+    !profileCompletion.isComplete &&
+    me.role !== "admin" &&
+    !isCreatorOnboarding;
+
   return (
     <div className="min-h-screen bg-cream md:flex">
       <DashboardNav role={me.role} />
       <main className="dashboard-content min-w-0 flex-1 px-4 pb-28 pt-[88px] sm:px-7 md:py-8 lg:px-10 lg:py-10">
-        <div className="mx-auto w-full max-w-[1200px]">{children}</div>
+        <div className="mx-auto w-full max-w-[1200px]">
+          {showNotification && (
+            <ProfileCompletionNotification
+              role={me.role as "creator" | "brand"}
+              completion={profileCompletion}
+              onDismiss={dismissNotification}
+            />
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );

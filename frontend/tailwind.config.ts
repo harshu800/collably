@@ -15,6 +15,12 @@ const config: Config = {
           500: "#D9777F",
           600: "#B95461",
           700: "#963D4B",
+          leaf: "#7FB069",
+          sprout: "#A7D28E",
+          cream: "#F6F1E6",
+          coral: "#F08E7A",
+          ink: "#1F2A24",
+          muted: "#6B7B72",
         },
         cream: {
           DEFAULT: "#FBF7F2",
